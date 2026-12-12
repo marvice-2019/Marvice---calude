@@ -64,7 +64,8 @@ Columns are matched by header name (company, website, city, sector, contact name
 
 `/demo/buco` is a pitch concept, not BuCo.'s website. It carries a visible "Concept by Marvice Media" ribbon and footer.
 
-- Design: paper and ink, Fraunces and Hanken Grotesk, a tilting 3D hero plate and a scroll-turned ring of the nine dishes. All motion is CSS 3D driven by one small client file (`Motion.tsx`); with reduced motion the page lies flat as a plain list.
+- Design: BuCo.'s own red wall, cream and mustard; Fraunces set heavy with a light italic, and Hanken Grotesk. The hero is a 3D fan of three film loops with a floating plate; the scroll then turns a ring of the nine breakfast dishes, a reel of six kitchen film loops (only the front one plays) and a sideways bakehouse shelf. All motion is CSS 3D driven by one small client file (`Motion.tsx`); with reduced motion the page lies flat, and no film plays by itself.
+- Film: nine short silent loops (1.4 MB in total) cut from BuCo.'s two public reels by `scripts/prepare-buco-clips.sh`. Only food, hands and the room are shown; no shot shows a face. The one quoted line is the caption spoken in BuCo.'s reel with The Conservatory.
 - A second batch of screenshots (same day) added BuCo.'s round logo, the profile facts shown on the page ("8AM to 9PM", "Closed on Tuesdays", "From Mangalore with love", the handle buco.blr, "Artisanal bakehouse | Cafe") and ten bakehouse items named as lettered on the posts. Photos showing guests or staff are not used.
 - It uses only what appears in the Instagram screenshots supplied on 2026-12-12: dish names, "Breakfast at buco. 8AM onwards", "Weekends at buco. We have a special brunch menu!!" and "Mangalore-based BuCo. opens in Bengaluru".
 - No prices, descriptions, address, phone, hours or Instagram handle were added, because none were verified.

@@ -10,7 +10,8 @@ const clamp = (n: number) => Math.min(1, Math.max(0, n));
  *   [data-progress="exit"]   --p goes 0 to 1 as the element scrolls out of the top
  *   [data-progress="pass"]   --p goes 0 to 1 as the element crosses the viewport
  *   [data-progress="pin"]    --p goes 0 to 1 across a tall section with a sticky child;
- *                            with data-steps, data-active holds the current step
+ *                            with data-steps, data-active holds the current step,
+ *                            and a film loop inside a step plays only while that step is current
  * The pointer writes --mx and --my (-0.5 to 0.5) on the page root.
  * With reduced motion, nothing here runs except the reveal, and CSS lays the page out flat.
  */
@@ -37,6 +38,8 @@ export function Motion() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return () => revealed.disconnect();
 
     root.dataset.motion = "on";
+    const play = (video: HTMLVideoElement) => void video.play().catch(() => {});
+    root.querySelectorAll<HTMLVideoElement>("video[data-autoplay]").forEach(play);
     const tracked = [...root.querySelectorAll<HTMLElement>("[data-progress]")];
     let frame = 0;
 
@@ -57,7 +60,11 @@ export function Motion() {
             el.dataset.active = active;
             el.style.setProperty("--step", active);
             el.querySelectorAll<HTMLElement>("[data-step]").forEach((step) => {
-              step.toggleAttribute("data-on", step.dataset.step === active);
+              const on = step.dataset.step === active;
+              step.toggleAttribute("data-on", on);
+              const video = step.querySelector("video");
+              if (on && video) play(video);
+              else video?.pause();
             });
           }
         }

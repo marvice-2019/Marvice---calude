@@ -45,6 +45,12 @@ const BAKEHOUSE = [
   ["The Cucu Sandwich", "the-cucu-sandwich"],
 ] as const;
 
+const film = (name: string) => `/demo/buco/film/${name}`;
+
+/** Short silent loops cut from BuCo.'s two public reels. Food, hands and the room only. */
+const HERO_LOOPS = [["hero-toast", "cardL"], ["hero-plate", "cardR"], ["hero-wall", "cardC"]] as const;
+const FILM = ["film-1", "film-2", "film-3", "film-4", "film-5", "film-6"] as const;
+
 const two = (n: number) => String(n).padStart(2, "0");
 
 export default async function BucoDemo({ searchParams }: { searchParams: Promise<{ sent?: string; error?: string }> }) {
@@ -61,6 +67,7 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
         </a>
         <nav aria-label="Sections">
           <a href="#breakfast">Breakfast</a>
+          <a href="#kitchen">Kitchen</a>
           <a href="#bakehouse">Bakehouse</a>
           <a href="#weekends">Weekends</a>
           <a href="#space">The space</a>
@@ -69,11 +76,15 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
 
       <section id="top" className={s.hero} data-progress="exit">
         <div className={s.stage} aria-hidden="true">
-          <div className={s.sun} />
-          <div className={s.plate}>
-            <Image src={file("round-plate.webp")} alt="" width={640} height={640} priority />
+          <div className={s.fan}>
+            <div className={s.sun} />
+            {HERO_LOOPS.map(([name, place]) => (
+              <div key={name} className={`${s.card} ${s[place]}`}>
+                <div><video src={film(`${name}.mp4`)} poster={film(`${name}.jpg`)} muted loop playsInline preload="metadata" data-autoplay /></div>
+              </div>
+            ))}
+            <div className={s.plate}><Image src={file("round-plate.webp")} alt="" width={640} height={640} priority /></div>
           </div>
-          <div className={s.plateShadow} />
         </div>
 
         <h1 className={s.title}>
@@ -87,6 +98,10 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
           <div><dt>Instagram</dt><dd>@buco.blr</dd></div>
         </dl>
       </section>
+
+      <div className={s.ticker} data-progress="pass" aria-hidden="true">
+        <p>{[...BREAKFAST, ...BREAKFAST].map(([name], i) => <span key={i} style={{ display: "contents" }}>{name}<span>·</span></span>)}</p>
+      </div>
 
       <section id="breakfast" className={s.lineup} data-progress="pin" data-steps={BREAKFAST.length} data-active="0">
         <div className={s.pin}>
@@ -115,6 +130,32 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
             {BREAKFAST.map(([name], i) => <p key={name} data-step={i} data-on={i === 0 ? "" : undefined}>{name}</p>)}
           </div>
           <div className={s.rule} aria-hidden="true"><span /></div>
+        </div>
+      </section>
+
+      <section id="kitchen" className={s.film} data-progress="pin" data-steps={FILM.length}>
+        <div className={s.filmPin}>
+          <div className={s.filmHead}>
+            <h2>In the <em>kitchen</em></h2>
+            <p className={s.eyebrow}>Film from buco.&apos;s own reels</p>
+          </div>
+          <div className={s.reelScene}>
+            <ul className={s.reel}>
+              {FILM.map((name, i) => (
+                <li key={name} data-step={i} style={{ "--i": i } as CSSProperties}>
+                  <div><video src={film(`${name}.mp4`)} poster={film(`${name}.jpg`)} muted loop playsInline preload="none" aria-label={`Kitchen film, part ${i + 1} of ${FILM.length}`} /></div>
+                  <span aria-hidden="true">{two(i + 1)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className={s.filmFoot}>
+            <p className={s.quote}>
+              &ldquo;It&apos;s a little artisanal bakery and cafe from Mangalore.&rdquo;
+              <small>As said in buco.&apos;s reel with The Conservatory</small>
+            </p>
+            <div className={s.rule} aria-hidden="true"><span /></div>
+          </div>
         </div>
       </section>
 
@@ -164,7 +205,7 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
           <p className={s.eyebrow}>A note from Marvice Media</p>
           <h2>This is a concept we built for BuCo.</h2>
           <p>
-            The dish names and photographs are from BuCo.&apos;s own public posts. Nothing here is live, and no menu
+            The dish names, photographs and film are from BuCo.&apos;s own public posts. Nothing here is live, and no menu
             details, prices, address or timings have been added that we could not see for ourselves.
           </p>
           <p>
@@ -185,7 +226,7 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
 
       <footer className={s.foot}>
         <p>Concept by Marvice Media Private Limited · Yuvarajgs@marvice.in · +91 78456 67204</p>
-        <p>BuCo. name, dishes and photographs belong to BuCo. Shown here only to illustrate this concept.</p>
+        <p>BuCo. name, dishes, photographs and film belong to BuCo. Shown here only to illustrate this concept.</p>
       </footer>
     </div>
   );
