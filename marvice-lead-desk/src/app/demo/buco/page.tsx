@@ -52,6 +52,14 @@ const film = (name: string) => `/demo/buco/film/${name}`;
 const HERO_LOOPS = [["hero-toast", "cardL"], ["hero-plate", "cardR"], ["hero-wall", "cardC"]] as const;
 const FILM = ["film-1", "film-2", "film-3", "film-4", "film-5", "film-6"] as const;
 
+/** Stills from BuCo.'s own reel. None shows a person. */
+const SPACE = [
+  ["outside", "Outside", "The red building from the street, with trees in front"],
+  ["counter", "The counter", "Pastries on a glass display counter"],
+  ["table", "A table", "Plates, a glass of filter coffee and an iced drink on a wooden table"],
+  ["wall", "The wall", "The bu co. wordmark painted on the red wall"],
+] as const;
+
 const two = (n: number) => String(n).padStart(2, "0");
 
 export default async function BucoDemo({ searchParams }: { searchParams: Promise<{ sent?: string; error?: string }> }) {
@@ -200,6 +208,32 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
         <div className={s.spaceText}>
           <p className={s.eyebrow} data-reveal>From Mangalore with love</p>
           <h2><span className={s.line} data-reveal><span>BuCo. opens</span></span><span className={s.line} data-reveal><span>in <em>Bengaluru</em></span></span></h2>
+        </div>
+      </section>
+
+      <section className={s.gallery} data-progress="pass" aria-label="More of the space">
+        <ul>
+          {SPACE.map(([slug, label, alt], i) => (
+            <li key={slug} style={{ "--i": i } as CSSProperties}>
+              <Image src={file(`space-${slug}.jpg`)} alt={alt} width={720} height={800} />
+              <p><span>{two(i + 1)}</span>{label}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={s.try}>
+        <p className={s.eyebrow}>Working demo</p>
+        <h2>Order from the table, <em>run it from the counter</em></h2>
+        <div className={s.tryLinks}>
+          <Link href="/demo/buco/order">
+            <strong>Order online</strong>
+            <span>Menu, basket, a simulated payment and live order tracking, as a guest sees it.</span>
+          </Link>
+          <Link href="/demo/buco/manage">
+            <strong>Outlet dashboard</strong>
+            <span>Orders, menu and bulk upload, and the QR menu. Open without a login for this demo; in the live build it is the outlet&apos;s private admin area.</span>
+          </Link>
         </div>
       </section>
 

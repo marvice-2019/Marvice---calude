@@ -61,7 +61,7 @@ These rules apply to every session in this folder. The repository-root `CLAUDE.m
 ### Secrets and deployment
 
 15. Credentials stay server-side and out of Git, browser bundles, logs and test fixtures. Never ask for credentials in chat. Real values go in `.env.local` only.
-16. Locally the app binds to `127.0.0.1`. Never deploy it unauthenticated: a non-local host is refused unless `ADMIN_PASSWORD` is set. Once set, only `/demo/*` and build files are public; every desk address needs the login.
+16. Locally the app binds to `127.0.0.1`. Never deploy it unauthenticated: a non-local host is refused unless `ADMIN_PASSWORD` is set. Once set, only `/demo/*` and build files are public; every desk address needs the login. The BuCo. outlet dashboard at `/demo/buco/manage` is public by Yuvaraj's decision (2026-12-12) and holds demo data only; never put real customer or lead data under `/demo/`.
 17. Do not contact prospects, connect live accounts, deploy or send test emails unless Yuvaraj asks for that specific action.
 
 ## Where each rule is enforced

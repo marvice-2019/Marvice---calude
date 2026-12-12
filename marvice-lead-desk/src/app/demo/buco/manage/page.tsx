@@ -6,8 +6,8 @@ import QRCode from "qrcode";
 import { openDb } from "@/lib/db";
 import { formatIST } from "@/lib/followups";
 import { listItems, listOrders, nextSteps, rupees, shopStats, STATUS_LABEL, type Order } from "@/lib/shop";
-import { Refresh } from "../../demo/buco/order/Refresh";
-import { advanceAction, bulkMenuAction, clearOrdersAction, itemAction, sampleOrdersAction } from "./actions";
+import { Refresh } from "../order/Refresh";
+import { advanceAction, bulkMenuAction, clearOrdersAction, itemAction, resetDemoAction, sampleOrdersAction } from "./actions";
 import s from "./manage.module.css";
 
 export const metadata: Metadata = { title: "buco. outlet dashboard (concept demo)", robots: { index: false, follow: false } };
@@ -69,8 +69,12 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
       <p className={s.ribbon}>Outlet dashboard demo by Marvice Media. Orders and payments here are simulated.</p>
       <header className={s.top}>
         <div><h1>buco. outlet dashboard</h1><p>What the outlet team would use every day.</p></div>
+        <p className={s.open}>
+          <strong>Open demo, no login.</strong> You can try everything here freely. In the live build this is the outlet&apos;s private admin area:
+          only staff with a login can see orders, change the menu or print QR codes.
+        </p>
         <nav>
-          {TABS.map(([key, label]) => <Link key={key} href={`/manage/buco?tab=${key}`} aria-current={tab === key ? "page" : undefined}>{label}</Link>)}
+          {TABS.map(([key, label]) => <Link key={key} href={`/demo/buco/manage?tab=${key}`} aria-current={tab === key ? "page" : undefined}>{label}</Link>)}
           <Link href="/demo/buco/order" target="_blank">Open customer menu ↗</Link>
         </nav>
       </header>
@@ -128,6 +132,7 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
               <div className={s.row}>
                 <form action={sampleOrdersAction}><button className={s.ghost}>Add 12 sample orders</button></form>
                 <form action={clearOrdersAction}><button className={s.ghost}>Clear all orders</button></form>
+                <form action={resetDemoAction}><button className={s.ghost}>Reset the whole demo</button></form>
               </div>
             </section>
           </>

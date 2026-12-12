@@ -16,7 +16,7 @@
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px var(--pad); background: var(--clay); color: var(--paper); }
 .logo { display: block; width: 56px; height: 56px; }
 .logo img { display: block; width: 100%; height: 100%; }
-.top nav { display: flex; gap: 22px; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+.top nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 22px; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
 .top nav a { text-decoration: none; }
 .main { max-width: 1180px; margin: 0 auto; padding: clamp(20px, 4vw, 48px) var(--pad) 120px; }
 .foot { padding: 20px var(--pad) 90px; border-top: 1px solid var(--hair); font-size: 12px; color: rgba(38, 17, 10, 0.65); }

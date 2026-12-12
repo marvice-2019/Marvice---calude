@@ -3,11 +3,11 @@
 import { redirect } from "next/navigation";
 import { openDb, type Db } from "@/lib/db";
 import { parseSheet } from "@/lib/importer";
-import { addSampleOrders, advanceOrder, clearOrders, importMenu, setItem, type OrderStatus } from "@/lib/shop";
-import { savePhotos } from "@/lib/shop-photos";
+import { addSampleOrders, advanceOrder, clearOrders, importMenu, resetShop, setItem, type OrderStatus } from "@/lib/shop";
+import { clearPhotos, savePhotos } from "@/lib/shop-photos";
 
 const SHOP = "buco";
-const BASE = "/manage/buco";
+const BASE = "/demo/buco/manage";
 
 function withDb<T>(run: (db: Db) => T): T {
   const db = openDb();
@@ -35,6 +35,12 @@ export async function sampleOrdersAction() {
 export async function clearOrdersAction() {
   withDb((db) => clearOrders(db, SHOP));
   back("orders", { ok: "All orders cleared." });
+}
+
+export async function resetDemoAction() {
+  withDb((db) => resetShop(db, SHOP));
+  await clearPhotos(SHOP);
+  back("orders", { ok: "Demo reset: original menu restored, orders and uploaded photos removed." });
 }
 
 export async function itemAction(form: FormData) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceOrder, completeDemoPayment, createOrder, getOrder, importMenu, listItems, setItem, shopStats } from "../src/lib/shop";
+import { advanceOrder, completeDemoPayment, createOrder, getOrder, importMenu, listItems, listOrders, resetShop, setItem, shopStats } from "../src/lib/shop";
 import { testDb } from "./helpers";
 
 const SHOP = "buco";
@@ -71,6 +71,17 @@ describe("ordering demo", () => {
     expect(items.length).toBe(before + 1);
     expect(items.find((i) => i.name === "Toastu")).toMatchObject({ pricePaise: 32000, priceSource: "owner" });
     expect(items.find((i) => i.name === "Filter Kaapi")).toMatchObject({ pricePaise: 9050, photo: "/demo/buco/photo/kaapi.jpg" });
+  });
+
+  it("resets an open demo to the original menu with no orders", () => {
+    const db = testDb();
+    const original = listItems(db, SHOP).map((i) => [i.name, i.pricePaise, i.priceSource]);
+    importMenu(db, SHOP, [{ name: "Toastu", category: "Breakfast", price: "999", photo: "" }, { name: "Graffiti", category: "X", price: "1", photo: "" }], new Set());
+    setItem(db, SHOP, listItems(db, SHOP)[0]!.id, { available: false });
+    createOrder(db, SHOP, { ...base, method: "COUNTER", items: [{ id: listItems(db, SHOP)[0]!.id, qty: 1 }] });
+    resetShop(db, SHOP);
+    expect(listItems(db, SHOP).map((i) => [i.name, i.pricePaise, i.priceSource])).toEqual(original);
+    expect(listOrders(db, SHOP)).toEqual([]);
   });
 
   it("marks only the price read from BuCo.'s menu as real", () => {

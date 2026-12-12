@@ -190,6 +190,28 @@
 .spaceText .eyebrow { color: var(--mustard); }
 .spaceText h2 em { color: var(--mustard); font-weight: 300; }
 
+/* More of the space: four stills that turn to face you as they pass */
+.gallery { padding: clamp(40px, 7vw, 110px) var(--pad); --p: 0.5; perspective: 1600px; overflow: hidden; }
+.gallery ul { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2.4vw, 36px); transform-style: preserve-3d; }
+.gallery li { transform: rotateY(calc((0.5 - var(--p)) * (var(--i) - 1.5) * -34deg)) translateY(calc((var(--p) - 0.5) * (var(--i) - 1.5) * -46px)); transform-origin: 50% 50%; }
+.gallery img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; box-shadow: 0 40px 60px -34px rgba(38, 17, 10, 0.6); }
+.gallery p { display: flex; gap: 12px; align-items: baseline; margin-top: 12px !important; font-family: var(--serif); font-style: italic; font-size: clamp(18px, 2vw, 28px); letter-spacing: -0.02em; }
+.gallery p span { font: 600 11px/1 var(--sans); font-style: normal; letter-spacing: 0.16em; color: var(--clay); }
+@media (min-width: 900px) { .gallery ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.page:not([data-motion]) .gallery li { transform: none; }
+
+/* The working demo */
+.try { background: var(--ink); color: var(--paper); padding: clamp(56px, 8vw, 120px) var(--pad); }
+.try .eyebrow { color: var(--mustard); }
+.try h2 { font-family: var(--serif); font-weight: 640; font-variation-settings: "opsz" 144; font-size: clamp(38px, 6.4vw, 96px); line-height: 0.94; letter-spacing: -0.04em; max-width: 12em; }
+.try h2 em { font-weight: 300; color: var(--mustard); }
+.tryLinks { display: grid; gap: 14px; margin-top: clamp(24px, 4vw, 48px); }
+.tryLinks a { display: grid; gap: 8px; padding: clamp(18px, 2.4vw, 30px); border: 1px solid rgba(246, 234, 214, 0.3); border-radius: 4px; transition: background 0.3s, color 0.3s, transform 0.3s; }
+.tryLinks a:hover { background: var(--mustard); color: var(--ink); transform: translateY(-3px); }
+.tryLinks strong { font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 2.6vw, 36px); letter-spacing: -0.02em; }
+.tryLinks span { font-size: 15px; opacity: 0.85; max-width: 34em; }
+@media (min-width: 760px) { .tryLinks { grid-template-columns: 1fr 1fr; } }
+
 /* Reply */
 .reply { display: grid; gap: clamp(32px, 6vw, 96px); padding: clamp(64px, 9vw, 140px) var(--pad); border-top: 1px solid var(--hair); }
 .reply h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 4vw, 52px); line-height: 1.05; letter-spacing: -0.025em; margin-bottom: 22px; max-width: 14em; }

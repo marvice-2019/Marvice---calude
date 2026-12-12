@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { Db } from "./db";
 import type { Result } from "./evidence";
 
@@ -200,4 +202,15 @@ export function addSampleOrders(db: Db, shop: string, count = 12): void {
 
 export function clearOrders(db: Db, shop: string): void {
   db.prepare("DELETE FROM shop_orders WHERE shop = ?").run(shop);
+}
+
+/** Puts a public demo back as it started: the original menu, no orders. The menu rows are the ones in migration 004. */
+export function resetShop(db: Db, shop: string): void {
+  const sql = readFileSync(path.join(process.cwd(), "db", "migrations", "004_shop.sql"), "utf8");
+  const seed = sql.slice(sql.indexOf("INSERT INTO shop_items"));
+  db.transaction(() => {
+    db.prepare("DELETE FROM shop_orders WHERE shop = ?").run(shop);
+    db.prepare("DELETE FROM shop_items WHERE shop = ?").run(shop);
+    db.exec(seed);
+  })();
 }

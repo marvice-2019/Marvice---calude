@@ -20,7 +20,7 @@ export default function OrderLayout({ children }: { children: React.ReactNode })
         <Link href="/demo/buco" className={s.logo} aria-label="Back to the buco. concept site">
           <Image src="/demo/buco/logo.webp" alt="bu co." width={320} height={320} />
         </Link>
-        <nav><Link href="/demo/buco/order">Menu</Link><Link href="/demo/buco">Concept site</Link></nav>
+        <nav><Link href="/demo/buco/order">Menu</Link><Link href="/demo/buco/manage">Outlet dashboard</Link><Link href="/demo/buco">Concept site</Link></nav>
       </header>
       <main className={s.main}>{children}</main>
       <footer className={s.foot}>

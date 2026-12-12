@@ -66,6 +66,7 @@ Columns are matched by header name (company, website, city, sector, contact name
 
 - Design: BuCo.'s own red wall, cream and mustard; Fraunces set heavy with a light italic, and Hanken Grotesk. The hero is a 3D fan of three film loops with a floating plate; the scroll then turns a ring of the nine breakfast dishes, a reel of six kitchen film loops (only the front one plays) and a sideways bakehouse shelf. All motion is CSS 3D driven by one small client file (`Motion.tsx`); with reduced motion the page lies flat, and no film plays by itself.
 - Film: nine short silent loops (1.4 MB in total) cut from BuCo.'s two public reels by `scripts/prepare-buco-clips.sh`. Only food, hands and the room are shown; no shot shows a face. The one quoted line is the caption spoken in BuCo.'s reel with The Conservatory.
+- Four stills of the place (outside, counter, a table, the logo wall) are cut from BuCo.'s 8 AM reel; none shows a person.
 - A second batch of screenshots (same day) added BuCo.'s round logo, the profile facts shown on the page ("8AM to 9PM", "Closed on Tuesdays", "From Mangalore with love", the handle buco.blr, "Artisanal bakehouse | Cafe") and ten bakehouse items named as lettered on the posts. Photos showing guests or staff are not used.
 - It uses only what appears in the Instagram screenshots supplied on 2026-12-12: dish names, "Breakfast at buco. 8AM onwards", "Weekends at buco. We have a special brunch menu!!" and "Mangalore-based BuCo. opens in Bengaluru".
 - No prices, descriptions, address, phone, hours or Instagram handle were added, because none were verified.
@@ -83,13 +84,14 @@ A working demonstration of online ordering for the pitch. Nothing in it is real:
 | `/demo/buco/order?table=5` | Public | The same menu as opened from a table's QR code |
 | `/demo/buco/order/pay/<code>` | Public | Simulated payment step with a pass and a fail button |
 | `/demo/buco/order/<code>` | Public | Live order tracking: New, Preparing, Ready, Completed |
-| `/manage/buco` | Admin login | Outlet dashboard: order board, totals and best sellers; menu with bulk upload; printable QR codes |
+| `/demo/buco/manage` | Public, by Yuvaraj's decision | Outlet dashboard: order board, totals and best sellers; menu with bulk upload; printable QR codes. The page says it is open only for the demo and would be a staff-only admin area when live |
 
 - **Prices:** only the Brekkie Bun price (₹350) was readable on BuCo.'s own menu in their reel. Every other price is a placeholder and is labelled "sample" on screen. Prices the outlet sets in the dashboard are labelled as such.
 - **Payment:** the pay page stands in for a gateway's hosted checkout. Connecting a real one (Razorpay, PhonePe or similar) needs BuCo.'s own merchant account and is paid build work. No card or UPI details are ever asked for.
 - **Bulk menu update:** upload a `.csv` or `.xlsx` with the columns `name`, `category`, `price`, `photo`, plus the photo files it names (jpg, png or webp, up to 3 MB each). Existing names are updated, new names are added, bad rows are counted and skipped. Photos are stored beside the database.
 - **Order totals** are always priced from the menu table on the server, never from the browser.
 - **Sample orders:** the dashboard can add 12 orders marked "Sample" so the board and totals can be shown in use. They are never presented as real customers.
+- **The dashboard is open to anyone with the link.** Anyone can change the demo menu or upload a photo. "Reset the whole demo" on the Orders tab restores the original menu and deletes orders and uploaded photos. Uploads are limited to image files of 3 MB, 80 stored in total.
 - **Limits on the public page:** 60 orders an hour, orders older than 7 days are deleted, and the order form asks only for a first name.
 
 ## Modes
@@ -128,8 +130,8 @@ marvice-lead-desk/
   src/app/(desk)/           Lead Desk screens and their form actions
   src/app/demo/buco/        BuCo. concept site and its reply form
   src/lib/shop.ts           ordering demo: menu, orders, simulated payment, bulk menu update
-  src/app/manage/buco/      outlet dashboard (admin login)
-  tests/                    63 tests, no live account needed
+  src/app/demo/buco/manage/ outlet dashboard (open demo)
+  tests/                    64 tests, no live account needed
   data/                     local SQLite file (git-ignored)
 ```
 
