@@ -36,3 +36,31 @@ for name, (stem, box) in JOBS.items():
     image = image.resize((900, round(image.height * 900 / image.width)), Image.LANCZOS)
     image.save(os.path.join(out, name + ".jpg"), quality=80, optimize=True, progressive=True)
     print("wrote", name + ".jpg")
+
+# Round plate cut-outs for the 3D hero plate and the dish ring: (centre x, centre y, radius) on the 900px image.
+from PIL import ImageDraw
+
+ROUNDS = {
+    "brekkie-bun": (495, 450, 270),
+    "anda-kejriwal-toast": (450, 420, 390),
+    "desi-kimchi-omelette": (450, 495, 315),
+    "toastu": (450, 465, 360),
+    "anna-banana": (474, 450, 324),
+    "omelette-kra-pao": (450, 450, 375),
+    "cheese-podi-pao": (465, 645, 285),
+    "french-vanilla": (456, 480, 276),
+    "berryamma": (450, 495, 285),
+    "plate": (450, 510, 414),
+}
+for name, (cx, cy, r) in ROUNDS.items():
+    image = Image.open(os.path.join(out, name + ".jpg")).convert("RGBA")
+    image = image.crop((cx - r, cy - r, cx + r, cy + r)).resize((640, 640), Image.LANCZOS)
+    mask = Image.new("L", (2560, 2560), 0)
+    ImageDraw.Draw(mask).ellipse((8, 8, 2552, 2552), fill=255)
+    image.putalpha(mask.resize((640, 640), Image.LANCZOS))
+    image.save(os.path.join(out, "round-" + name + ".webp"), quality=86, method=6)
+    print("wrote", "round-" + name + ".webp")
+
+Image.open(os.path.join(out, "weekends.jpg")).crop((90, 335, 870, 665)).save(
+    os.path.join(out, "weekends-toast.jpg"), quality=85, optimize=True, progressive=True)
+print("wrote weekends-toast.jpg")

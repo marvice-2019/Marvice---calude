@@ -1,8 +1,11 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
-import "@fontsource-variable/fraunces";
-import "@fontsource-variable/montserrat";
+import "@fontsource-variable/fraunces/opsz.css";
+import "@fontsource-variable/fraunces/opsz-italic.css";
+import "@fontsource-variable/hanken-grotesk";
 import { replyAction } from "./actions";
+import { Motion } from "./Motion";
 import s from "./buco.module.css";
 
 export const metadata: Metadata = {
@@ -13,7 +16,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const img = (name: string) => `/demo/buco/${name}.jpg`;
+const file = (name: string) => `/demo/buco/${name}`;
 
 /** Names exactly as written on BuCo's own posts. No descriptions or prices: none have been verified. */
 const BREAKFAST = [
@@ -28,15 +31,18 @@ const BREAKFAST = [
   ["Berryamma", "berryamma"],
 ] as const;
 
+const two = (n: number) => String(n).padStart(2, "0");
+
 export default async function BucoDemo({ searchParams }: { searchParams: Promise<{ sent?: string; error?: string }> }) {
   const { sent, error } = await searchParams;
 
   return (
     <div className={s.page}>
-      <p className={s.ribbon}>Concept by Marvice Media. Not BuCo&apos;s official website.</p>
+      <Motion />
+      <p className={s.ribbon}>A concept by Marvice Media. Not BuCo.&apos;s official website.</p>
 
       <header className={s.nav}>
-        <a href="#top" className={s.wordmark} aria-label="buco. home">buco<span>.</span></a>
+        <a href="#top" className={s.wordmark} aria-label="buco. home">buco<i>.</i></a>
         <nav aria-label="Sections">
           <a href="#breakfast">Breakfast</a>
           <a href="#weekends">Weekends</a>
@@ -44,70 +50,84 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
         </nav>
       </header>
 
-      <section id="top" className={s.hero}>
-        <div className={s.heroText}>
-          <h1>
-            <span className={s.shout}>Breakfast</span>
-            <span className={s.at}>at</span>
-            <span className={s.heroMark}>buco<span>.</span></span>
-          </h1>
-          <p className={s.hours}>8AM onwards</p>
-          <a href="#breakfast" className={s.cta}>See what&apos;s on the plate <span aria-hidden="true">&gt;&gt;&gt;</span></a>
-        </div>
-        <div className={s.heroArt}>
-          <div className={s.arch}>
-            <Image src={img("plate")} alt="A plate from the BuCo. kitchen, shot from above on a mustard table" fill priority sizes="(min-width: 900px) 40vw, 80vw" />
+      <section id="top" className={s.hero} data-progress="exit">
+        <div className={s.stage} aria-hidden="true">
+          <div className={s.sun} />
+          <div className={s.plate}>
+            <Image src={file("round-plate.webp")} alt="" width={640} height={640} priority />
           </div>
-          <div className={s.coin}>
-            <Image src={img("sandwich")} alt="A toasted sandwich with crisps and two dips" fill sizes="(min-width: 900px) 18vw, 36vw" />
+          <div className={s.plateShadow} />
+        </div>
+
+        <h1 className={s.title}>
+          <span className={s.line} data-reveal><span>Breakfast</span></span>
+          <span className={s.line} data-reveal><span>at <em>buco.</em></span></span>
+        </h1>
+
+        <dl className={s.facts}>
+          <div><dt>Open</dt><dd>8AM onwards</dd></div>
+          <div><dt>City</dt><dd>Bengaluru</dd></div>
+          <div><dt>Weekends</dt><dd>A special brunch menu</dd></div>
+        </dl>
+      </section>
+
+      <section id="breakfast" className={s.lineup} data-progress="pin" data-steps={BREAKFAST.length} data-active="0">
+        <div className={s.pin}>
+          <div className={s.lineupHead}>
+            <h2>The breakfast line-up</h2>
+            <p className={s.count} aria-hidden="true">
+              <span className={s.countNow}>
+                {BREAKFAST.map((_, i) => <span key={i} data-step={i} data-on={i === 0 ? "" : undefined}>{two(i + 1)}</span>)}
+              </span>
+              <span>/ {two(BREAKFAST.length)}</span>
+            </p>
           </div>
+
+          <div className={s.scene}>
+            <ul className={s.ring}>
+              {BREAKFAST.map(([name, slug], i) => (
+                <li key={slug} style={{ "--i": i } as CSSProperties}>
+                  <Image src={file(`round-${slug}.webp`)} alt={name} width={640} height={640} />
+                  <p>{name}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className={s.names} aria-hidden="true">
+            {BREAKFAST.map(([name], i) => <p key={name} data-step={i} data-on={i === 0 ? "" : undefined}>{name}</p>)}
+          </div>
+          <div className={s.rule} aria-hidden="true"><span /></div>
         </div>
       </section>
 
-      <div className={s.ticker} aria-hidden="true">
-        <div>
-          {[...BREAKFAST, ...BREAKFAST].map(([name], i) => (
-            <span key={i}>{name}</span>
-          ))}
+      <section id="weekends" className={s.weekends} data-progress="pass">
+        <div className={s.weekendText}>
+          <p className={s.eyebrow} data-reveal>Saturday and Sunday</p>
+          <h2>
+            <span className={s.line} data-reveal><span>Weekends</span></span>
+            <span className={s.line} data-reveal><span>at <em>buco.</em></span></span>
+          </h2>
+          <p className={s.statement} data-reveal>We have a special brunch menu.</p>
         </div>
-      </div>
-
-      <section id="breakfast" className={s.menu}>
-        <h2>The breakfast line-up</h2>
-        <p className={s.lede}>Nine plates. One good morning.</p>
-        <ul className={s.dishes}>
-          {BREAKFAST.map(([name, file], i) => (
-            <li key={file}>
-              <div className={s.dishPhoto}>
-                <Image src={img(file)} alt={name} fill sizes="(min-width: 900px) 30vw, 46vw" />
-              </div>
-              <p><span>{String(i + 1).padStart(2, "0")}</span>{name}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section id="weekends" className={s.weekends}>
-        <div className={s.weekendPhoto}>
-          <Image src={img("weekends")} alt="Weekends at buco. poster: a thick toast topped with crisps and a side salad" fill sizes="(min-width: 900px) 40vw, 90vw" />
-        </div>
-        <div>
-          <h2><span className={s.shout}>Weekends</span><span className={s.at}>at</span><span className={s.heroMark}>buco<span>.</span></span></h2>
-          <p className={s.big}>We have a special brunch menu!!</p>
+        <div className={s.print}>
+          <Image src={file("weekends-toast.jpg")} alt="A thick-cut toast topped with crisps, with a side salad" width={780} height={330} />
         </div>
       </section>
 
-      <section id="space" className={s.space}>
-        <Image src={img("interior")} alt="Inside BuCo.: terracotta walls, built-in seating and globe lamps" fill sizes="100vw" />
+      <section id="space" className={s.space} data-progress="pass">
+        <div className={s.spacePhoto}>
+          <Image src={file("interior.jpg")} alt="Inside BuCo.: terracotta walls, built-in seating and globe lamps" fill sizes="100vw" />
+        </div>
         <div className={s.spaceText}>
-          <p>Mangalore-based</p>
-          <h2>BuCo. opens in Bengaluru</h2>
+          <p className={s.eyebrow} data-reveal>Mangalore-based</p>
+          <h2><span className={s.line} data-reveal><span>BuCo. opens</span></span><span className={s.line} data-reveal><span>in <em>Bengaluru</em></span></span></h2>
         </div>
       </section>
 
       <section id="reply" className={s.reply}>
         <div>
-          <p className={s.kicker}>A note from Marvice Media</p>
+          <p className={s.eyebrow}>A note from Marvice Media</p>
           <h2>This is a concept we built for BuCo.</h2>
           <p>
             The dish names and photographs are from BuCo.&apos;s own public posts. Nothing here is live, and no menu
@@ -123,7 +143,7 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
           {error && <p className={s.err} role="alert">{error}</p>}
           <label>Your name<input name="name" type="text" autoComplete="name" required maxLength={120} /></label>
           <label>Phone or email<input name="contact" type="text" autoComplete="tel" required maxLength={160} /></label>
-          <label>Anything you want us to know<textarea name="message" rows={3} maxLength={2000} /></label>
+          <label>Anything you want us to know<textarea name="message" rows={2} maxLength={2000} /></label>
           <label className={s.trap} aria-hidden="true">Website<input name="website" type="text" tabIndex={-1} autoComplete="off" /></label>
           <button>Send me the free review</button>
         </form>
