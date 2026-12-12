@@ -69,7 +69,7 @@ Columns are matched by header name (company, website, city, sector, contact name
 - It uses only what appears in the Instagram screenshots supplied on 2026-12-12: dish names, "Breakfast at buco. 8AM onwards", "Weekends at buco. We have a special brunch menu!!" and "Mangalore-based BuCo. opens in Bengaluru".
 - No prices, descriptions, address, phone, hours or Instagram handle were added, because none were verified.
 - The photographs belong to BuCo. They are cropped from the supplied screenshots for a private pitch. **Get BuCo.'s permission before this page is shown anywhere public.**
-- The photographs are **not in Git**, because this repository is public. `public/demo/buco/*.jpg` and `*.webp` are git-ignored. On a fresh copy the page shows no pictures until you rebuild them from the original screenshots: `python3 scripts/prepare-buco-photos.py <folder with IMG_5463.jpeg ... IMG_5488.jpeg and IMG_5490.png>` (needs Pillow).
+- The photographs are committed and served at buco.marvice.tech by Yuvaraj's decision on 2026-12-12. They remain BuCo.'s property; remove them from the repository and the site if BuCo. objects. They can be rebuilt from the original screenshots with `python3 scripts/prepare-buco-photos.py <folder>` (needs Pillow).
 - The BuCo. lead record (`db/prospects/buco.json`) is a fixture built from the 12 December audit. It holds the Instagram profile as the only public contact, no email or phone, and marks every observation as historical. Do not place an order or contact BuCo. from this app.
 
 ## Modes
@@ -137,9 +137,19 @@ LinkedIn and Instagram are never connected. Drafts for those channels are text f
 
 ## Deployment
 
-Not deployed, and not meant to be yet. The app listens on `127.0.0.1` only. If it is ever placed behind a domain, set `ADMIN_PASSWORD` first: without it, every request arriving on a non-local host gets HTTP 403. With it, every request needs HTTP Basic auth (user `admin`). Put HTTPS in front of it, since Basic auth alone does not encrypt.
+Deployed on Coolify at **https://buco.marvice.tech** from this folder's `Dockerfile` (branch `claude/marvice-lead-desk-setup-x3dxyi`).
 
-The demo pages sit behind the same check as the Lead Desk. To show a demo to a prospect at a public address, it should be published as its own small site, separate from the CRM, after the prospect has agreed to the use of their name and photographs.
+| Address | Who can open it |
+| --- | --- |
+| `https://buco.marvice.tech/` and `/demo/buco` | Anyone: the BuCo. concept site |
+| `https://buco.marvice.tech/desk` | Asks for the admin login (user `admin`), then opens the lead desk |
+| Every other desk address | Admin login only |
+
+- `ADMIN_PASSWORD` is set in Coolify (application, Environment Variables). Read or change it there; it is not in Git or chat. Without it the app refuses every request from the domain.
+- The deployment runs in `APP_MODE=DEMO`: no email can be sent from it.
+- The database lives on a Coolify volume mounted at `/app/data`, so leads and replies survive redeploys. Back it up from Coolify before any risky change.
+- Coolify's health check uses `/demo/buco`, because every other address needs the login.
+- Locally nothing changes: `npm run dev` still binds to `127.0.0.1` with no login.
 
 ## Data
 

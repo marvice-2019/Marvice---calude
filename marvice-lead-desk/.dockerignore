@@ -1,0 +1,10 @@
+node_modules
+.next
+data/*
+!data/.gitkeep
+*.zip
+*.log
+.env
+.env.*
+tests
+coverage

@@ -19,4 +19,19 @@ describe("access", () => {
     expect(checkAccess("leads.marvice.tech", basic("wrong"), "test-only")).toBe("NEED_AUTH");
     expect(checkAccess("leads.marvice.tech", basic("test-only"), "test-only")).toBe("ALLOW");
   });
+
+  it("opens only the concept site to the public once a login is set, and keeps every desk screen locked", () => {
+    for (const path of ["/demo/buco", "/demo/buco/plate.jpg", "/_next/static/chunks/a.js"]) {
+      expect(checkAccess("buco.marvice.tech", null, "test-only", path)).toBe("ALLOW");
+    }
+    expect(checkAccess("buco.marvice.tech", null, "test-only", "/")).toBe("SHOW_DEMO");
+    for (const path of ["/prospects/1", "/drafts/1", "/export", "/import", "/follow-ups", "/reports/1/pdf", "/api/health", "/desk", "/demo", "/demographics"]) {
+      expect(checkAccess("buco.marvice.tech", null, "test-only", path)).toBe("NEED_AUTH");
+    }
+    expect(checkAccess("buco.marvice.tech", basic("test-only"), "test-only", "/")).toBe("ALLOW");
+  });
+
+  it("opens nothing on a non-local host while no login is set", () => {
+    expect(checkAccess("buco.marvice.tech", null, undefined, "/demo/buco")).toBe("REFUSE_UNAUTHENTICATED_REMOTE");
+  });
 });

@@ -19,8 +19,5 @@ exports/
 *.log
 coverage/
 
-# BuCo. photographs belong to BuCo. Kept local; never committed (this repository is public).
-public/demo/buco/*.jpg
-public/demo/buco/*.webp
 .playwright-mcp/
 *.zip

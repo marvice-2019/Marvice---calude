@@ -37,7 +37,7 @@ These rules apply to every session in this folder. The repository-root `CLAUDE.m
 
 8a. A demo page for a prospect uses only material actually seen (their public posts, supplied screenshots). No invented prices, descriptions, addresses, hours or handles.
 8b. Every demo page states visibly that it is a concept by Marvice Media and not the prospect's official site.
-8c. A prospect's name and photographs are theirs. A demo is for a private pitch; it is not published without their permission.
+8c. A prospect's name and photographs are theirs. A demo is for a private pitch; it is not published without their permission, or Yuvaraj's explicit decision for that prospect (BuCo.: published at buco.marvice.tech on 2026-12-12 by his decision).
 8d. A real prospect's record lives in `db/prospects/`, never in the fictional fixtures, and stores no contact address until one is verified. BuCo. is loaded by setup as a historical fixture (12 December audit); do not contact BuCo. or place an order.
 
 ### Who to skip
@@ -60,7 +60,7 @@ These rules apply to every session in this folder. The repository-root `CLAUDE.m
 ### Secrets and deployment
 
 15. Credentials stay server-side and out of Git, browser bundles, logs and test fixtures. Never ask for credentials in chat. Real values go in `.env.local` only.
-16. The app binds to `127.0.0.1`. Never deploy it unauthenticated: a non-local host is refused unless `ADMIN_PASSWORD` is set.
+16. Locally the app binds to `127.0.0.1`. Never deploy it unauthenticated: a non-local host is refused unless `ADMIN_PASSWORD` is set. Once set, only `/demo/*` and build files are public; every desk address needs the login.
 17. Do not contact prospects, connect live accounts, deploy or send test emails unless Yuvaraj asks for that specific action.
 
 ## Where each rule is enforced
@@ -84,7 +84,7 @@ These rules apply to every session in this folder. The repository-root `CLAUDE.m
 | Private notes stay out of reports, drafts and the export | `src/lib/report.ts`, `src/lib/exporter.ts` | `tests/queue.test.ts` |
 | Demo replies are stored as untrusted text against the linked prospect | `src/lib/responses.ts` | manual check on `/demo/buco` |
 | BuCo. is a historical fixture with no email or phone; the Ad Library hit and the missing preorder route are Not verified | `db/prospects/buco.json` | `tests/db.test.ts`, `tests/queue.test.ts` |
-| No unauthenticated remote access | `src/lib/access.ts`, `src/proxy.ts` | `tests/access.test.ts` |
+| No unauthenticated remote access; only the concept site is public | `src/lib/access.ts`, `src/proxy.ts` | `tests/access.test.ts` |
 | Fixtures are fictional; env example holds no values | `db/seeds/demo.json`, `.env.example` | `tests/db.test.ts` |
 
 `sendApprovedEmail` in `src/lib/send.ts` is the **only** path by which anything may leave this app. Do not add a second one.
