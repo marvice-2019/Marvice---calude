@@ -53,10 +53,11 @@ How the pieces connect:
 `/demo/buco` is a pitch concept, not BuCo.'s website. It carries a visible "Concept by Marvice Media" ribbon and footer.
 
 - Design: paper and ink, Fraunces and Hanken Grotesk, a tilting 3D hero plate and a scroll-turned ring of the nine dishes. All motion is CSS 3D driven by one small client file (`Motion.tsx`); with reduced motion the page lies flat as a plain list.
+- A second batch of screenshots (same day) added BuCo.'s round logo, the profile facts shown on the page ("8AM to 9PM", "Closed on Tuesdays", "From Mangalore with love", the handle buco.blr, "Artisanal bakehouse | Cafe") and ten bakehouse items named as lettered on the posts. Photos showing guests or staff are not used.
 - It uses only what appears in the Instagram screenshots supplied on 2026-12-12: dish names, "Breakfast at buco. 8AM onwards", "Weekends at buco. We have a special brunch menu!!" and "Mangalore-based BuCo. opens in Bengaluru".
 - No prices, descriptions, address, phone, hours or Instagram handle were added, because none were verified.
 - The photographs belong to BuCo. They are cropped from the supplied screenshots for a private pitch. **Get BuCo.'s permission before this page is shown anywhere public.**
-- The photographs are **not in Git**, because this repository is public. `public/demo/buco/*.jpg` and `*.webp` are git-ignored. On a fresh copy the page shows no pictures until you rebuild them from the original screenshots: `python3 scripts/prepare-buco-photos.py <folder with IMG_5463.jpeg ... IMG_5476.jpeg>` (needs Pillow).
+- The photographs are **not in Git**, because this repository is public. `public/demo/buco/*.jpg` and `*.webp` are git-ignored. On a fresh copy the page shows no pictures until you rebuild them from the original screenshots: `python3 scripts/prepare-buco-photos.py <folder with IMG_5463.jpeg ... IMG_5488.jpeg and IMG_5490.png>` (needs Pillow).
 - The BuCo. prospect record (`db/prospects/buco.json`) holds no contact and records every fact as Not verified with the reason.
 
 ## Modes

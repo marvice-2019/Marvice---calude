@@ -31,6 +31,20 @@ const BREAKFAST = [
   ["Berryamma", "berryamma"],
 ] as const;
 
+/** Names exactly as lettered on BuCo's own posts. */
+const BAKEHOUSE = [
+  ["Mr. Bobs", "mr-bobs"],
+  ["Naughty Bob", "naughty-bob"],
+  ["The Grinch", "the-grinch"],
+  ["Chicken Pad Kra Pao Bun", "chicken-pad-kra-pao-bun"],
+  ["Motte Roast Bun", "motte-roast-bun"],
+  ["Kimchi Korean Bun", "kimchi-korean-bun"],
+  ["Chilly Cheese Toast", "chilly-cheese-toast"],
+  ["Roast Chicken Sandwich", "roast-chicken-sandwich"],
+  ["The Fun-Gui", "the-fun-gui"],
+  ["The Cucu Sandwich", "the-cucu-sandwich"],
+] as const;
+
 const two = (n: number) => String(n).padStart(2, "0");
 
 export default async function BucoDemo({ searchParams }: { searchParams: Promise<{ sent?: string; error?: string }> }) {
@@ -42,9 +56,12 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
       <p className={s.ribbon}>A concept by Marvice Media. Not BuCo.&apos;s official website.</p>
 
       <header className={s.nav}>
-        <a href="#top" className={s.wordmark} aria-label="buco. home">buco<i>.</i></a>
+        <a href="#top" className={s.logo} aria-label="buco. home">
+          <Image src={file("logo.webp")} alt="bu co. Artisanal Bakery & Cafe" width={320} height={320} priority />
+        </a>
         <nav aria-label="Sections">
           <a href="#breakfast">Breakfast</a>
+          <a href="#bakehouse">Bakehouse</a>
           <a href="#weekends">Weekends</a>
           <a href="#space">The space</a>
         </nav>
@@ -65,9 +82,9 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
         </h1>
 
         <dl className={s.facts}>
-          <div><dt>Open</dt><dd>8AM onwards</dd></div>
-          <div><dt>City</dt><dd>Bengaluru</dd></div>
-          <div><dt>Weekends</dt><dd>A special brunch menu</dd></div>
+          <div><dt>Open</dt><dd>8AM to 9PM</dd></div>
+          <div><dt>Closed</dt><dd>Tuesdays</dd></div>
+          <div><dt>Instagram</dt><dd>@buco.blr</dd></div>
         </dl>
       </section>
 
@@ -101,6 +118,23 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
+      <section id="bakehouse" className={s.shelf} data-progress="pin">
+        <div className={s.shelfPin}>
+          <div className={s.shelfHead}>
+            <p className={s.eyebrow}>Artisanal bakehouse and cafe</p>
+            <h2>From the <em>bakehouse</em></h2>
+          </div>
+          <ul className={s.track}>
+            {BAKEHOUSE.map(([name, slug], i) => (
+              <li key={slug}>
+                <Image src={file(`bake-${slug}.jpg`)} alt={name} width={800} height={800} />
+                <p><span>{two(i + 1)}</span>{name}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section id="weekends" className={s.weekends} data-progress="pass">
         <div className={s.weekendText}>
           <p className={s.eyebrow} data-reveal>Saturday and Sunday</p>
@@ -120,7 +154,7 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
           <Image src={file("interior.jpg")} alt="Inside BuCo.: terracotta walls, built-in seating and globe lamps" fill sizes="100vw" />
         </div>
         <div className={s.spaceText}>
-          <p className={s.eyebrow} data-reveal>Mangalore-based</p>
+          <p className={s.eyebrow} data-reveal>From Mangalore with love</p>
           <h2><span className={s.line} data-reveal><span>BuCo. opens</span></span><span className={s.line} data-reveal><span>in <em>Bengaluru</em></span></span></h2>
         </div>
       </section>

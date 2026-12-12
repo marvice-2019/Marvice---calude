@@ -1,6 +1,6 @@
 """Rebuilds public/demo/buco/*.jpg from the Instagram screenshots supplied on 2026-12-12.
 
-Usage:  python3 scripts/prepare-buco-photos.py <folder containing IMG_5463.jpeg ... IMG_5476.jpeg>
+Usage:  python3 scripts/prepare-buco-photos.py <folder containing IMG_5463.jpeg ... IMG_5488.jpeg and IMG_5490.png>
 Needs Pillow (pip install pillow). The crops remove Instagram's own interface badges.
 The photographs belong to BuCo.; the output folder is git-ignored and must stay that way.
 """
@@ -64,3 +64,36 @@ for name, (cx, cy, r) in ROUNDS.items():
 Image.open(os.path.join(out, "weekends.jpg")).crop((90, 335, 870, 665)).save(
     os.path.join(out, "weekends-toast.jpg"), quality=85, optimize=True, progressive=True)
 print("wrote weekends-toast.jpg")
+
+# Bakehouse items from the screenshots supplied later on 2026-12-12. Each post has its name lettered across
+# the top; the crop starts just below that lettering (fraction of the image height) and keeps a square.
+BAKES = {
+    "mr-bobs": ("IMG_5479", 0.21),
+    "chilly-cheese-toast": ("IMG_5482", 0.225),
+    "chicken-pad-kra-pao-bun": ("IMG_5481", 0.195),
+    "the-fun-gui": ("IMG_5480", 0.20),
+    "roast-chicken-sandwich": ("IMG_5483", 0.28),
+    "the-grinch": ("IMG_5484", 0.16),
+    "motte-roast-bun": ("IMG_5485", 0.15),
+    "kimchi-korean-bun": ("IMG_5486", 0.21),
+    "naughty-bob": ("IMG_5487", 0.15),
+    "the-cucu-sandwich": ("IMG_5488", 0.27),
+}
+for name, (stem, top) in BAKES.items():
+    image = Image.open(os.path.join(source, stem + ".jpeg")).convert("RGB")
+    y = round(image.height * top)
+    side = min(image.width, image.height - y)
+    x = (image.width - side) // 2
+    image.crop((x, image.height - side, x + side, image.height)).resize((800, 800), Image.LANCZOS).save(
+        os.path.join(out, "bake-" + name + ".jpg"), quality=82, optimize=True, progressive=True)
+    print("wrote", "bake-" + name + ".jpg")
+
+# BuCo.'s own round logo, cut from the profile-picture screenshot (coordinates for a 923px-wide copy).
+logo = Image.open(os.path.join(source, "IMG_5490.png")).convert("RGBA")
+k = logo.width / 923
+logo = logo.crop(tuple(round(v * k) for v in (157, 598, 765, 1206)))
+mask = Image.new("L", logo.size, 0)
+ImageDraw.Draw(mask).ellipse((2, 2, logo.width - 3, logo.height - 3), fill=255)
+logo.putalpha(mask)
+logo.resize((320, 320), Image.LANCZOS).save(os.path.join(out, "logo.webp"), quality=90, method=6)
+print("wrote logo.webp")
