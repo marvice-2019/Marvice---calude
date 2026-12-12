@@ -185,6 +185,8 @@
 .space { position: relative; height: clamp(520px, 110vh, 980px); overflow: hidden; color: var(--paper); display: flex; align-items: flex-end; --p: 0.5; }
 .spacePhoto { position: absolute; inset: -12% 0; transform: translate3d(0, calc((var(--p) - 0.5) * -16%), 0) scale(calc(1.02 + var(--p) * 0.1)); }
 .spacePhoto img { object-fit: cover; }
+.spacePhoto video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 900px) { .spacePhoto video { display: none; } }
 .space::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(38, 17, 10, 0.82), rgba(38, 17, 10, 0) 62%); }
 .spaceText { position: relative; z-index: 1; padding: var(--pad); width: 100%; }
 .spaceText .eyebrow { color: var(--mustard); }

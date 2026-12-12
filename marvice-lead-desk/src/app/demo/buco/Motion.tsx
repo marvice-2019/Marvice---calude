@@ -7,6 +7,7 @@ const clamp = (n: number) => Math.min(1, Math.max(0, n));
 /**
  * Drives the page's motion from scroll and pointer position by writing CSS variables.
  *   [data-reveal]            gets data-in once it enters the viewport
+ *   video[data-inview]       plays while it is on screen and shown, pauses otherwise
  *   [data-progress="exit"]   --p goes 0 to 1 as the element scrolls out of the top
  *   [data-progress="pass"]   --p goes 0 to 1 as the element crosses the viewport
  *   [data-progress="pin"]    --p goes 0 to 1 across a tall section with a sticky child;
@@ -40,6 +41,14 @@ export function Motion() {
     root.dataset.motion = "on";
     const play = (video: HTMLVideoElement) => void video.play().catch(() => {});
     root.querySelectorAll<HTMLVideoElement>("video[data-autoplay]").forEach(play);
+    const inView = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const video = entry.target as HTMLVideoElement;
+        if (entry.isIntersecting && video.offsetParent) play(video);
+        else video.pause();
+      }
+    });
+    root.querySelectorAll("video[data-inview]").forEach((el) => inView.observe(el));
     const tracked = [...root.querySelectorAll<HTMLElement>("[data-progress]")];
     let frame = 0;
 
@@ -84,6 +93,7 @@ export function Motion() {
     window.addEventListener("pointermove", onPointer, { passive: true });
     return () => {
       revealed.disconnect();
+      inView.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);

@@ -204,6 +204,7 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
       <section id="space" className={s.space} data-progress="pass">
         <div className={s.spacePhoto}>
           <Image src={file("interior.jpg")} alt="Inside BuCo.: terracotta walls, built-in seating and globe lamps" fill sizes="100vw" />
+          <video src={film("space.mp4")} poster={film("space.jpg")} muted loop playsInline preload="none" data-inview aria-hidden="true" />
         </div>
         <div className={s.spaceText}>
           <p className={s.eyebrow} data-reveal>From Mangalore with love</p>
