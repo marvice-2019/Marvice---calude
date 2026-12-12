@@ -1,0 +1,20 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Secrets and local configuration: never commit
+.env
+.env.*
+!.env.example
+
+# Local database, exports and logs: may contain prospect data
+data/*
+!data/.gitkeep
+exports/
+*.sqlite
+*.sqlite-*
+*.db
+*.log
+coverage/
