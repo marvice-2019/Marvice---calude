@@ -16,9 +16,13 @@
     "test": "vitest run",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
-    "check": "npm run lint && npm run typecheck && npm run test"
+    "check": "npm run lint && npm run typecheck && npm run test",
+    "db:import": "tsx scripts/import.ts",
+    "db:import:buco": "tsx scripts/import.ts db/prospects/buco.json"
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.1",
+    "@fontsource-variable/montserrat": "^5.3.1",
     "better-sqlite3": "^13.2.0",
     "next": "^16.5.1",
     "react": "^19.3.1",

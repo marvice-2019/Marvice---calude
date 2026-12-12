@@ -27,6 +27,13 @@ These rules apply to every session in this folder. The repository-root `CLAUDE.m
 6. No fake case studies, guaranteed results, free trials or unapproved client references.
 7. A **free public review** is allowed. Implementation and campaigns are **paid**.
 
+### Concept demo pages
+
+8a. A demo page for a prospect uses only material actually seen (their public posts, supplied screenshots). No invented prices, descriptions, addresses, hours or handles.
+8b. Every demo page states visibly that it is a concept by Marvice Media and not the prospect's official site.
+8c. A prospect's name and photographs are theirs. A demo is for a private pitch; it is not published without their permission.
+8d. A real prospect's record lives in `db/prospects/`, never in the fictional fixtures, and stores no contact address until one is verified.
+
 ### Who to skip
 
 8. Skip existing clients, duplicate contacts, HOLD records and live proposals unless Yuvaraj directs otherwise for that prospect.
@@ -59,6 +66,10 @@ These rules apply to every session in this folder. The repository-root `CLAUDE.m
 | Single sender, no fallback, blank CC, approval tied to exact content | `src/lib/drafts.ts`, `src/lib/send.ts` | `tests/send.test.ts` |
 | LinkedIn and Instagram are manual only | `src/lib/send.ts` | `tests/send.test.ts` |
 | DEMO never writes externally; LIVE never falls back to mocks | `src/lib/send.ts`, `src/integrations/index.ts` | `tests/send.test.ts`, `tests/config.test.ts` |
+| Email recipients must be verified contacts of that prospect; CC blank by default | `src/lib/draft-input.ts` | `tests/desk.test.ts` |
+| A value is recorded only with its source link | `src/lib/prospects.ts` (`addEvidence`) | `tests/desk.test.ts` |
+| Demo replies are stored as untrusted text against the linked prospect | `src/lib/responses.ts` | `tests/desk.test.ts` |
+| The BuCo. record claims nothing as verified and holds no contact | `db/prospects/buco.json` | `tests/desk.test.ts` |
 | No unauthenticated remote access | `src/lib/access.ts`, `src/proxy.ts` | `tests/access.test.ts` |
 | Fixtures are fictional; env example holds no values | `db/seeds/demo.json`, `.env.example` | `tests/db.test.ts` |
 
@@ -68,6 +79,8 @@ These rules apply to every session in this folder. The repository-root `CLAUDE.m
 
 - Stack: TypeScript, Next.js 16 (App Router), SQLite via `better-sqlite3`, Vitest, npm.
 - Next.js 16 uses `src/proxy.ts`; the old `middleware.ts` name is deprecated.
+- Images are served unoptimised on purpose (`next.config.ts`). The Next image optimiser fetches local files through `src/proxy.ts` without a Host header and is refused. Pre-size photos on disk instead.
+- Form logic lives in `src/lib/` and is unit-tested; the files in `src/app/**/actions.ts` only read the form, call the library and redirect.
 - External systems are reached only through the interfaces in `src/integrations/types.ts`. New adapters implement those interfaces and are wired in `src/integrations/index.ts`.
 - Schema changes are new numbered files in `db/migrations/`. Never edit an applied migration.
 - Fixtures use the reserved `.example` domain only. No real prospects, emails or keys in fixtures or tests.

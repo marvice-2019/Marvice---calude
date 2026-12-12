@@ -1,0 +1,54 @@
+{
+  "_note": "A real prospect, not a fixture. Loaded only by `npm run db:import:buco`. Nothing here is verified yet: every fact is recorded as Not verified with the reason. No contact address is stored because none has been verified.",
+  "prospects": [
+    {
+      "business_name": "BuCo.",
+      "sector": "food",
+      "city": "Bengaluru",
+      "offering": "marvice",
+      "status": "RESEARCHING",
+      "demo_path": "/demo/buco",
+      "notes": "Cafe. Source material so far: Instagram screenshots and one video supplied by Yuvaraj on 2026-12-12. A concept demo site is attached. Not a client; no approved reference.",
+      "contacts": [],
+      "evidence": [
+        {
+          "field": "bengaluru_outlet_location",
+          "status": "NOT_VERIFIED",
+          "reason": "A search summary of a Restaurant India article names Kodihalli, near Indiranagar. The article itself returned HTTP 403 when opened, so it was not read.",
+          "source_url": "https://www.restaurantindia.in/news/mangalorean-caf-brand-buco-enters-bengaluru-with-new-outlet-in-kodihalli.n17594",
+          "checked_at": "2026-12-12T09:20:00.000Z"
+        },
+        {
+          "field": "breakfast_hours",
+          "status": "NOT_VERIFIED",
+          "reason": "A supplied screenshot reads 'Breakfast at buco. 8AM onwards'. The live post and current hours were not checked.",
+          "checked_at": "2026-12-12T09:20:00.000Z"
+        },
+        {
+          "field": "weekend_brunch_menu",
+          "status": "NOT_VERIFIED",
+          "reason": "A supplied screenshot reads 'Weekends at buco. We have a special brunch menu!!'. The live post was not checked.",
+          "checked_at": "2026-12-12T09:20:00.000Z"
+        },
+        {
+          "field": "instagram_handle",
+          "status": "NOT_VERIFIED",
+          "reason": "Not found in search results. Instagram was not opened; it is never accessed by login from this app.",
+          "checked_at": "2026-12-12T09:20:00.000Z"
+        },
+        {
+          "field": "existing_website",
+          "status": "NOT_VERIFIED",
+          "reason": "No official website was found in search results. Absence of a result is not proof that none exists.",
+          "checked_at": "2026-12-12T09:20:00.000Z"
+        },
+        {
+          "field": "contact_email",
+          "status": "NOT_VERIFIED",
+          "reason": "No public contact address was found. None has been guessed.",
+          "checked_at": "2026-12-12T09:20:00.000Z"
+        }
+      ]
+    }
+  ]
+}

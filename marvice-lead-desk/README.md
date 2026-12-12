@@ -2,7 +2,7 @@
 
 A local-first lead desk for Marvice Media Private Limited. It handles one prospect at a time, keeps the evidence behind every claim, and will not send anything that has not been approved exactly as written.
 
-This is the **workspace setup only**: database, safety rules, mocked integrations and a status page. Research, drafting and review screens are not built yet.
+What is built: the database and safety rules, mocked integrations, the working screens (prospect list, one-prospect view, draft review and approval) and one concept demo site for a prospect (BuCo.). Live integrations are not connected.
 
 ## Run it
 
@@ -24,9 +24,39 @@ npm run dev        # http://127.0.0.1:3000 (localhost only)
 | `npm run check` | Lint, typecheck and tests together |
 | `npm run db:migrate` | Apply pending migrations |
 | `npm run db:seed` | Load demo fixtures (does nothing if prospects already exist) |
+| `npm run db:import:buco` | Add the BuCo. prospect record and link it to its demo page |
+| `npm run db:import -- <file>` | Add prospects from any JSON file in the same shape |
 | `npm run build` / `npm run start` | Production build and local start |
 
 `http://127.0.0.1:3000/api/health` reports the mode, sender status and integration state.
+
+## Screens
+
+| Address | What it is |
+| --- | --- |
+| `/` | Prospect list: status, evidence counts, who is eligible, who has a demo site and replies |
+| `/prospects/<id>` | One prospect: status, evidence with source links and check times, contacts, demo site and its replies, drafts, new draft |
+| `/drafts/<id>` | Review sheet showing exactly what will go out, with Approve, Send and Edit |
+| `/demo/buco` | Concept website for BuCo. with a reply form |
+
+How the pieces connect:
+
+1. A prospect record can carry a demo page (`demo_path`). The prospect view links to it.
+2. A reply left on the demo page is stored against that prospect and shows on the prospect view and in the list.
+3. An email draft can only be addressed to a contact whose email is already verified on that prospect. CC starts blank.
+4. Approve records the draft exactly as shown. Any edit afterwards cancels the approval.
+5. Send goes through the single send gate. In DEMO it is always refused.
+6. LinkedIn and Instagram drafts have no Send button. They are text to copy.
+
+## BuCo. concept demo
+
+`/demo/buco` is a pitch concept, not BuCo.'s website. It carries a visible "Concept by Marvice Media" ribbon and footer.
+
+- It uses only what appears in the Instagram screenshots supplied on 2026-12-12: dish names, "Breakfast at buco. 8AM onwards", "Weekends at buco. We have a special brunch menu!!" and "Mangalore-based BuCo. opens in Bengaluru".
+- No prices, descriptions, address, phone, hours or Instagram handle were added, because none were verified.
+- The photographs belong to BuCo. They are cropped from the supplied screenshots for a private pitch. **Get BuCo.'s permission before this page is shown anywhere public.**
+- The photographs are **not in Git**, because this repository is public. `public/demo/buco/*.jpg` is git-ignored. On a fresh copy the page shows no pictures until you rebuild them from the original screenshots: `python3 scripts/prepare-buco-photos.py <folder with IMG_5463.jpeg ... IMG_5476.jpeg>` (needs Pillow).
+- The BuCo. prospect record (`db/prospects/buco.json`) holds no contact and records every fact as Not verified with the reason.
 
 ## Modes
 
@@ -46,18 +76,27 @@ marvice-lead-desk/
   CLAUDE.md                 operating rules for every Claude session
   .env.example              settings template, no values
   db/migrations/001_init.sql  schema: prospects, contacts, evidence, drafts, audit_log
+  db/migrations/002_demo_sites.sql  demo page link and replies
   db/seeds/demo.json        five fictional prospects (.example domains only)
-  scripts/migrate.ts, seed.ts
+  db/prospects/buco.json    the BuCo. prospect record, nothing verified yet
+  scripts/migrate.ts, seed.ts, import.ts
   src/lib/config.ts         mode and sender settings
   src/lib/db.ts, migrate.ts, seed.ts
+  src/lib/prospects.ts      prospect list and detail, status, recording evidence
+  src/lib/draft-input.ts    checks draft forms: verified recipients only
+  src/lib/responses.ts      stores replies from demo pages
   src/lib/drafts.ts         drafts and approval tied to exact content
   src/lib/send.ts           the single send gate
   src/lib/eligibility.ts    who to skip
   src/lib/access.ts         local-only unless an admin login is set
   src/proxy.ts              applies access.ts to every request
   src/integrations/         types.ts (boundaries), mocks.ts, index.ts (DEMO or LIVE)
-  src/app/                  status page and /api/health
-  tests/                    35 tests, no live account needed
+  src/app/(desk)/           Lead Desk screens and their form actions
+  src/app/demo/buco/        BuCo. concept site and its reply form
+  src/app/api/health/       status endpoint
+  public/demo/buco/         13 photographs, local only, git-ignored
+  scripts/prepare-buco-photos.py  rebuilds those photographs from the screenshots
+  tests/                    48 tests, no live account needed
   data/                     local SQLite file (git-ignored)
 ```
 
@@ -86,6 +125,8 @@ LinkedIn and Instagram are never connected. Drafts for those channels are text f
 ## Deployment
 
 Not deployed, and not meant to be yet. The app listens on `127.0.0.1` only. If it is ever placed behind a domain, set `ADMIN_PASSWORD` first: without it, every request arriving on a non-local host gets HTTP 403. With it, every request needs HTTP Basic auth (user `admin`). Put HTTPS in front of it, since Basic auth alone does not encrypt.
+
+The demo pages sit behind the same check as the Lead Desk. To show a demo to a prospect at a public address, it should be published as its own small site, separate from the CRM, after the prospect has agreed to the use of their name and photographs.
 
 ## Data
 
