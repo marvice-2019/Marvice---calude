@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import "@fontsource-variable/fraunces/opsz.css";
 import "@fontsource-variable/fraunces/opsz-italic.css";
 import "@fontsource-variable/hanken-grotesk";
@@ -71,6 +72,7 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
           <a href="#bakehouse">Bakehouse</a>
           <a href="#weekends">Weekends</a>
           <a href="#space">The space</a>
+          <Link href="/demo/buco/order" className={s.cta}>Order online</Link>
         </nav>
       </header>
 
@@ -97,6 +99,7 @@ export default async function BucoDemo({ searchParams }: { searchParams: Promise
           <div><dt>Closed</dt><dd>Tuesdays</dd></div>
           <div><dt>Instagram</dt><dd>@buco.blr</dd></div>
         </dl>
+        <Link href="/demo/buco/order" className={s.order}>Order online <span aria-hidden="true">→</span></Link>
       </section>
 
       <div className={s.ticker} data-progress="pass" aria-hidden="true">

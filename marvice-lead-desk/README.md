@@ -73,6 +73,25 @@ Columns are matched by header name (company, website, city, sector, contact name
 - The photographs are committed and served at buco.marvice.tech by Yuvaraj's decision on 2026-12-12. They remain BuCo.'s property; remove them from the repository and the site if BuCo. objects. They can be rebuilt from the original screenshots with `python3 scripts/prepare-buco-photos.py <folder>` (needs Pillow).
 - The BuCo. lead record (`db/prospects/buco.json`) is a fixture built from the 12 December audit. It holds the Instagram profile as the only public contact, no email or phone, and marks every observation as historical. Do not place an order or contact BuCo. from this app.
 
+## BuCo. ordering demo
+
+A working demonstration of online ordering for the pitch. Nothing in it is real: no order reaches BuCo. and no money moves.
+
+| Address | Who | What it shows |
+| --- | --- | --- |
+| `/demo/buco/order` | Public | Menu with photos, basket, checkout (dine in with table number, or pick up) |
+| `/demo/buco/order?table=5` | Public | The same menu as opened from a table's QR code |
+| `/demo/buco/order/pay/<code>` | Public | Simulated payment step with a pass and a fail button |
+| `/demo/buco/order/<code>` | Public | Live order tracking: New, Preparing, Ready, Completed |
+| `/manage/buco` | Admin login | Outlet dashboard: order board, totals and best sellers; menu with bulk upload; printable QR codes |
+
+- **Prices:** only the Brekkie Bun price (₹350) was readable on BuCo.'s own menu in their reel. Every other price is a placeholder and is labelled "sample" on screen. Prices the outlet sets in the dashboard are labelled as such.
+- **Payment:** the pay page stands in for a gateway's hosted checkout. Connecting a real one (Razorpay, PhonePe or similar) needs BuCo.'s own merchant account and is paid build work. No card or UPI details are ever asked for.
+- **Bulk menu update:** upload a `.csv` or `.xlsx` with the columns `name`, `category`, `price`, `photo`, plus the photo files it names (jpg, png or webp, up to 3 MB each). Existing names are updated, new names are added, bad rows are counted and skipped. Photos are stored beside the database.
+- **Order totals** are always priced from the menu table on the server, never from the browser.
+- **Sample orders:** the dashboard can add 12 orders marked "Sample" so the board and totals can be shown in use. They are never presented as real customers.
+- **Limits on the public page:** 60 orders an hour, orders older than 7 days are deleted, and the order form asks only for a first name.
+
 ## Modes
 
 | | DEMO (default) | LIVE |
@@ -108,7 +127,9 @@ marvice-lead-desk/
   src/integrations/         types.ts (boundaries), mocks.ts, index.ts (DEMO or LIVE)
   src/app/(desk)/           Lead Desk screens and their form actions
   src/app/demo/buco/        BuCo. concept site and its reply form
-  tests/                    54 tests, no live account needed
+  src/lib/shop.ts           ordering demo: menu, orders, simulated payment, bulk menu update
+  src/app/manage/buco/      outlet dashboard (admin login)
+  tests/                    63 tests, no live account needed
   data/                     local SQLite file (git-ignored)
 ```
 
