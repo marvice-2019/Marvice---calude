@@ -10,6 +10,8 @@ export interface AppConfig {
   sender: string;
   /** True only when the owner has confirmed the mailbox is connected and can send. */
   senderVerified: boolean;
+  /** Recorded on every approval. */
+  approver: string;
 }
 
 type Env = Record<string, string | undefined>;
@@ -23,5 +25,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     mode: rawMode,
     sender: (env.OUTLOOK_SENDER ?? DEFAULT_SENDER).trim().toLowerCase(),
     senderVerified: env.OUTLOOK_SENDER_VERIFIED === "true",
+    approver: (env.APPROVER_NAME ?? "Yuvaraj GS").trim(),
   };
 }

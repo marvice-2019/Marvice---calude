@@ -5,5 +5,5 @@ import { seedDemo } from "../src/lib/seed";
 const db = openDb();
 migrate(db);
 const added = seedDemo(db);
-console.log(added ? `Seeded ${added} fictional demo prospects.` : "Database already has prospects; nothing seeded.");
+console.log(added ? `Seeded ${added} leads (fictional demo leads and the BuCo. acceptance record).` : "Database already has prospects; nothing seeded.");
 db.close();

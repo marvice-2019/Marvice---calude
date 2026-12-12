@@ -18,13 +18,15 @@
     "db:seed": "tsx scripts/seed.ts",
     "check": "npm run lint && npm run typecheck && npm run test",
     "db:import": "tsx scripts/import.ts",
-    "db:import:buco": "tsx scripts/import.ts db/prospects/buco.json"
+    "db:reset": "tsx scripts/reset.ts"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.1",
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "better-sqlite3": "^13.2.0",
+    "exceljs": "^4.4.0",
     "next": "^16.5.1",
+    "pdfkit": "^0.21.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1"
@@ -32,6 +34,7 @@
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.12",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",

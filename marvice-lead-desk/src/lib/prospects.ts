@@ -1,109 +1,209 @@
 import type { Db } from "./db";
-import { getDraft, isApprovalValid, type Channel, type Draft } from "./drafts";
-import type { ProspectStatus } from "./eligibility";
+import { getAudit, gapsByPriority, summariseAudit, type AuditCheck, type AuditSummary } from "./audit";
+import { findContradictions, isGrounded, listEvidence, QUALIFICATION_TOPICS, type Contradiction, type Evidence, type Result } from "./evidence";
+import { outreachEligibility, STAGES, STAGE_LABEL, type Eligibility, type Relationship, type Stage } from "./stages";
 
-export const STATUSES: ProspectStatus[] = [
-  "NEW", "RESEARCHING", "READY", "CONTACTED", "HOLD", "LIVE_PROPOSAL", "EXISTING_CLIENT", "CLOSED",
-];
-
-export interface ProspectSummary {
-  id: number; business_name: string; sector: string; city: string; offering: string; status: ProspectStatus;
-  demo_path: string | null; verified_emails: number; verified: number; not_verified: number; responses: number;
-}
+export type { Result };
 
 export interface Prospect {
-  id: number; business_name: string; sector: string; city: string; offering: string; website: string | null;
-  status: ProspectStatus; notes: string | null; demo_path: string | null;
+  id: number; businessName: string; domain: string | null; website: string | null; sector: string; city: string; area: string | null;
+  offering: "marvice" | "conxyou"; stage: Stage; relationship: Relationship; overrideReason: string | null; origin: string;
+  nextAction: string | null; privateNotes: string | null; demoPath: string | null; updatedAt: string;
 }
-export interface Contact { id: number; name: string | null; role: string | null; email: string | null; source_url: string | null; checked_at: string | null }
-export interface Evidence {
-  id: number; field: string; value: string | null; status: "VERIFIED" | "NOT_VERIFIED";
-  reason: string | null; source_url: string | null; checked_at: string;
+export interface Contact { id: number; name: string | null; role: string | null; email: string | null; phone: string | null; profileUrl: string | null; sourceUrl: string | null; checkedAt: string | null; origin: string }
+export interface Offer {
+  gapCheckId: number | null; scopeTitle: string; scopeBody: string; firstStep: string; notToDo: string;
+  plan30: string; plan60: string; plan90: string; limitations: string; priceText: string | null; priceApproved: boolean;
 }
-export interface DemoResponse { id: number; name: string; contact: string; message: string | null; created_at: string }
+export interface Competitor { id: number; name: string; locality: string; sourceUrl: string; journeyNotes: string; checkedAt: string }
 
-export type DraftState = "DRAFT" | "APPROVED" | "CHANGED_AFTER_APPROVAL" | "SENT";
-export interface DraftSummary { id: number; channel: Channel; subject: string; state: DraftState }
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const toProspect = (r: any): Prospect => ({
+  id: r.id, businessName: r.business_name, domain: r.domain, website: r.website, sector: r.sector, city: r.city, area: r.area,
+  offering: r.offering, stage: r.stage, relationship: r.relationship, overrideReason: r.override_reason, origin: r.origin,
+  nextAction: r.next_action, privateNotes: r.private_notes, demoPath: r.demo_path, updatedAt: r.updated_at,
+});
 
-export interface ProspectDetail {
-  prospect: Prospect; contacts: Contact[]; evidence: Evidence[]; drafts: DraftSummary[]; responses: DemoResponse[];
+export function getProspect(db: Db, id: number): Prospect | undefined {
+  const r = db.prepare("SELECT * FROM prospects WHERE id = ?").get(id);
+  return r ? toProspect(r) : undefined;
+}
+export const listContacts = (db: Db, prospectId: number): Contact[] =>
+  (db.prepare("SELECT * FROM contacts WHERE prospect_id = ? ORDER BY id").all(prospectId) as any[]).map((r) => ({
+    id: r.id, name: r.name, role: r.role, email: r.email, phone: r.phone, profileUrl: r.profile_url, sourceUrl: r.source_url, checkedAt: r.checked_at, origin: r.origin,
+  }));
+export function getOffer(db: Db, prospectId: number): Offer | undefined {
+  const r = db.prepare("SELECT * FROM offers WHERE prospect_id = ?").get(prospectId) as any;
+  return r && {
+    gapCheckId: r.gap_check_id, scopeTitle: r.scope_title, scopeBody: r.scope_body, firstStep: r.first_step, notToDo: r.not_to_do,
+    plan30: r.plan_30, plan60: r.plan_60, plan90: r.plan_90, limitations: r.limitations, priceText: r.price_text, priceApproved: r.price_approved === 1,
+  };
+}
+export const listCompetitors = (db: Db, prospectId: number): Competitor[] =>
+  (db.prepare("SELECT * FROM competitors WHERE prospect_id = ? ORDER BY id").all(prospectId) as any[]).map((r) => ({
+    id: r.id, name: r.name, locality: r.locality, sourceUrl: r.source_url, journeyNotes: r.journey_notes, checkedAt: r.checked_at,
+  }));
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+export interface Qualification {
+  /** 0 to 100. A verified problem, a recent trigger, a relevant offer and a credible public contact, in that order of weight. */
+  score: number;
+  parts: { verifiedProblem: boolean; recentTrigger: boolean; relevantOffer: boolean; credibleContact: boolean };
+  strongestSignal: string;
+  unresolved: string[];
+  nextAction: string;
+  caution: string | null;
 }
 
-export function draftState(draft: Draft): DraftState {
-  if (draft.sentAt) return "SENT";
-  if (draft.approvedHash === null) return "DRAFT";
-  return isApprovalValid(draft) ? "APPROVED" : "CHANGED_AFTER_APPROVAL";
+export interface Lead {
+  prospect: Prospect; contacts: Contact[]; evidence: Evidence[]; contradictions: Contradiction[]; audit: AuditCheck[]; auditSummary: AuditSummary;
+  offer: Offer | undefined; competitors: Competitor[]; eligibility: Eligibility; qualification: Qualification;
+  drafts: { id: number; kind: string; version: number }[]; openFollowUp: { dueDate: string; note: string } | undefined; hasReport: boolean;
 }
 
-export function listProspects(db: Db): ProspectSummary[] {
-  return db.prepare(`
-    SELECT p.id, p.business_name, p.sector, p.city, p.offering, p.status, p.demo_path,
-      (SELECT COUNT(*) FROM contacts c WHERE c.prospect_id = p.id AND c.email IS NOT NULL) AS verified_emails,
-      (SELECT COUNT(*) FROM evidence e WHERE e.prospect_id = p.id AND e.status = 'VERIFIED') AS verified,
-      (SELECT COUNT(*) FROM evidence e WHERE e.prospect_id = p.id AND e.status = 'NOT_VERIFIED') AS not_verified,
-      (SELECT COUNT(*) FROM demo_responses r WHERE r.prospect_id = p.id) AS responses
-    FROM prospects p ORDER BY p.id
-  `).all() as ProspectSummary[];
-}
+const TRIGGER_WINDOW_DAYS = 120;
 
-export function getProspectDetail(db: Db, id: number): ProspectDetail | undefined {
-  const prospect = db.prepare(
-    "SELECT id, business_name, sector, city, offering, website, status, notes, demo_path FROM prospects WHERE id = ?",
-  ).get(id) as Prospect | undefined;
-  if (!prospect) return undefined;
-  const draftIds = db.prepare("SELECT id FROM drafts WHERE prospect_id = ? ORDER BY id DESC").all(id) as { id: number }[];
+function qualify(l: Omit<Lead, "qualification">, state: { approved: boolean; sent: boolean }): Qualification {
+  const grounded = l.evidence.filter(isGrounded);
+  const gaps = gapsByPriority(l.audit);
+  const need = grounded.find((e) => e.topic === "evidence_of_need");
+  const trigger = grounded.find((e) => e.topic === "buying_trigger");
+  const triggerAgeDays = trigger ? (Date.now() - Date.parse(trigger.checkedAt)) / 86_400_000 : Infinity;
+  const parts = {
+    verifiedProblem: gaps.length > 0 || !!need,
+    recentTrigger: triggerAgeDays <= TRIGGER_WINDOW_DAYS,
+    relevantOffer: !!l.offer?.gapCheckId,
+    credibleContact: l.contacts.some((c) => c.email || c.phone || c.profileUrl),
+  };
+  const score = (parts.verifiedProblem ? 40 : 0) + (parts.recentTrigger ? 20 : 0) + (parts.relevantOffer ? 20 : 0) + (parts.credibleContact ? 20 : 0);
+
+  const strongestSignal = gaps[0] ? `Gap: ${gaps[0].label}. ${gaps[0].impact}`
+    : need ? need.claim
+    : trigger ? `${trigger.claim} (a trigger, not confirmed demand)`
+    : "No buying signal verified yet.";
+
+  const unresolved: string[] = [];
+  for (const [topic, label] of Object.entries(QUALIFICATION_TOPICS)) {
+    if (!l.evidence.some((e) => e.topic === topic && e.status !== "NOT_VERIFIED")) unresolved.push(`${label} not established`);
+  }
+  if (!l.prospect.city) unresolved.push("City not recorded");
+  if (!parts.credibleContact) unresolved.push("No public business contact recorded");
+  for (const c of l.contradictions) unresolved.push(`Sources disagree on ${c.topic.replace(/_/g, " ")}: ${c.values.map((v) => v.value).join(" vs ")}`);
+  for (const e of l.evidence) if (e.status === "NOT_VERIFIED" && !(e.topic in QUALIFICATION_TOPICS)) unresolved.push(`Not verified: ${e.claim}`);
+
+  const nextAction = l.prospect.nextAction
+    ?? (!l.eligibility.eligible ? `Skip. ${l.eligibility.reason}`
+      : l.openFollowUp && state.sent ? `Follow up on ${l.openFollowUp.dueDate}: ${l.openFollowUp.note}`
+      : state.sent ? "Set a follow-up date and check for a reply."
+      : state.approved ? "Send the approved message: email in LIVE mode only, social by hand."
+      : l.drafts.length ? "Review the draft and approve the exact message."
+      : l.hasReport ? "Draft the cover email with the report attached."
+      : l.offer && parts.verifiedProblem ? "Generate the report and preview it."
+      : parts.verifiedProblem ? "Choose the one paid scope tied to the biggest gap."
+      : l.auditSummary.verified === 0 ? "Run the public audit and save evidence for each check."
+      : "Finish the audit: no gap is verified yet.");
+
   return {
-    prospect,
-    contacts: db.prepare("SELECT id, name, role, email, source_url, checked_at FROM contacts WHERE prospect_id = ? ORDER BY id").all(id) as Contact[],
-    evidence: db.prepare("SELECT id, field, value, status, reason, source_url, checked_at FROM evidence WHERE prospect_id = ? ORDER BY id").all(id) as Evidence[],
-    drafts: draftIds.map(({ id: draftId }) => {
-      const d = getDraft(db, draftId)!;
-      return { id: d.id, channel: d.channel, subject: d.subject, state: draftState(d) };
-    }),
-    responses: db.prepare("SELECT id, name, contact, message, created_at FROM demo_responses WHERE prospect_id = ? ORDER BY id DESC").all(id) as DemoResponse[],
+    score, parts, strongestSignal, unresolved, nextAction,
+    caution: parts.recentTrigger && !parts.verifiedProblem ? "A launch or hiring announcement alone is not confirmed demand." : null,
   };
 }
 
-export function setProspectStatus(db: Db, id: number, status: string): boolean {
-  if (!STATUSES.includes(status as ProspectStatus)) return false;
-  db.transaction(() => {
-    db.prepare("UPDATE prospects SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?").run(status, id);
-    db.prepare("INSERT INTO audit_log (action, entity, entity_id, detail) VALUES ('status', 'prospect', ?, ?)").run(id, status);
-  })();
-  return true;
+export function getLead(db: Db, id: number): Lead | undefined {
+  const prospect = getProspect(db, id);
+  if (!prospect) return undefined;
+  const evidence = listEvidence(db, id);
+  const audit = getAudit(db, id);
+  const drafts = db.prepare("SELECT id, kind, version FROM drafts WHERE prospect_id = ? ORDER BY id DESC").all(id) as Lead["drafts"];
+  const fu = db.prepare("SELECT due_date AS dueDate, note FROM follow_ups WHERE prospect_id = ? AND status = 'OPEN' ORDER BY due_date LIMIT 1").get(id) as Lead["openFollowUp"];
+  const base = {
+    prospect, contacts: listContacts(db, id), evidence, contradictions: findContradictions(evidence), audit, auditSummary: summariseAudit(audit),
+    offer: getOffer(db, id), competitors: listCompetitors(db, id), eligibility: outreachEligibility(prospect), drafts, openFollowUp: fu,
+    hasReport: !!db.prepare("SELECT 1 FROM reports WHERE prospect_id = ?").get(id),
+  };
+  const sent = !!db.prepare("SELECT 1 FROM sends s JOIN drafts d ON d.id = s.draft_id WHERE d.prospect_id = ? AND s.status = 'SENT'").get(id);
+  const approved = ["APPROVED"].includes(prospect.stage);
+  return { ...base, qualification: qualify(base, { approved, sent }) };
 }
 
-export type Result = { ok: true } | { ok: false; error: string };
+export interface LeadFilter { q?: string; stage?: string; city?: string; sector?: string; queue?: "eligible" | "blocked" }
 
-const isHttpUrl = (s: string) => /^https?:\/\/\S+\.\S+/i.test(s);
+/** Every lead, best first: eligible before blocked, then by qualification score. */
+export function listLeads(db: Db, filter: LeadFilter = {}): Lead[] {
+  const ids = (db.prepare("SELECT id FROM prospects ORDER BY id").all() as { id: number }[]).map((r) => r.id);
+  const q = filter.q?.trim().toLowerCase();
+  return ids.map((id) => getLead(db, id)!)
+    .filter((l) => !q || [l.prospect.businessName, l.prospect.domain, l.prospect.city, l.prospect.area, l.prospect.sector, ...l.contacts.map((c) => c.name)]
+      .some((v) => v?.toLowerCase().includes(q)))
+    .filter((l) => !filter.stage || l.prospect.stage === filter.stage)
+    .filter((l) => !filter.city || l.prospect.city === filter.city)
+    .filter((l) => !filter.sector || l.prospect.sector === filter.sector)
+    .filter((l) => !filter.queue || (filter.queue === "eligible") === l.eligibility.eligible)
+    .sort((a, b) => Number(b.eligibility.eligible) - Number(a.eligibility.eligible) || b.qualification.score - a.qualification.score || a.prospect.id - b.prospect.id);
+}
 
-/**
- * Records one researched fact. A value is accepted only with the link it was read from;
- * anything else is stored as Not verified, with the reason and no value.
- */
-export function addEvidence(
-  db: Db,
-  prospectId: number,
-  input: { field: string; value: string; sourceUrl: string; reason: string },
-): Result {
-  const field = input.field.trim().toLowerCase().replace(/\s+/g, "_").slice(0, 80);
-  const value = input.value.trim().slice(0, 500);
-  const sourceUrl = input.sourceUrl.trim().slice(0, 500);
-  const reason = input.reason.trim().slice(0, 500);
-  if (!field) return { ok: false, error: "Name the fact, for example google_rating." };
-  if (sourceUrl && !isHttpUrl(sourceUrl)) return { ok: false, error: "The source must be a full http or https link." };
-  if (value && !sourceUrl) {
-    return { ok: false, error: "A value needs its source link. Without one, leave the value empty and give the reason it is Not verified." };
-  }
-  if (!value && !reason) return { ok: false, error: "Give a value with its source link, or the reason it could not be verified." };
+const OPEN_STAGES: Stage[] = ["RESEARCHING", "QUALIFIED", "DRAFTED", "APPROVED"];
+/** The one lead to work on now: the best-ranked lead that may be contacted and has not been yet. */
+export const nextLead = (leads: Lead[]): Lead | undefined =>
+  leads.find((l) => l.eligibility.eligible && (OPEN_STAGES.includes(l.prospect.stage) || l.eligibility.overridden));
 
-  const now = new Date().toISOString();
-  if (value) {
-    db.prepare("INSERT INTO evidence (prospect_id, field, value, status, source_url, checked_at) VALUES (?, ?, ?, 'VERIFIED', ?, ?)")
-      .run(prospectId, field, value, sourceUrl, now);
-  } else {
-    db.prepare("INSERT INTO evidence (prospect_id, field, status, reason, source_url, checked_at) VALUES (?, ?, 'NOT_VERIFIED', ?, ?, ?)")
-      .run(prospectId, field, reason, sourceUrl || null, now);
-  }
+const log = (db: Db, action: string, id: number, detail: string) =>
+  db.prepare("INSERT INTO audit_log (action, entity, entity_id, detail) VALUES (?, 'prospect', ?, ?)").run(action, id, detail);
+const touch = "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+
+export function setStage(db: Db, id: number, stage: string): Result {
+  if (!STAGES.includes(stage as Stage)) return { ok: false, error: "Unknown stage." };
+  const before = getProspect(db, id);
+  if (!before) return { ok: false, error: "Lead not found." };
+  db.prepare(`UPDATE prospects SET stage = ?, ${touch} WHERE id = ?`).run(stage, id);
+  log(db, "stage", id, `${STAGE_LABEL[before.stage]} -> ${STAGE_LABEL[stage as Stage]}`);
   return { ok: true };
 }
+
+/** The owner's explicit decision to contact a HOLD record, an existing client or a live proposal. Empty text removes it. */
+export function setOverride(db: Db, id: number, reason: string): Result {
+  const text = reason.trim();
+  if (text && text.length < 10) return { ok: false, error: "Write the reason for the override (at least a short sentence)." };
+  db.prepare(`UPDATE prospects SET override_reason = ?, override_at = ?, ${touch} WHERE id = ?`).run(text || null, text ? new Date().toISOString() : null, id);
+  log(db, text ? "override" : "override_removed", id, text);
+  return { ok: true };
+}
+
+export function saveNotes(db: Db, id: number, input: { privateNotes: string; nextAction: string }): Result {
+  db.prepare(`UPDATE prospects SET private_notes = ?, next_action = ?, ${touch} WHERE id = ?`)
+    .run(input.privateNotes.trim() || null, input.nextAction.trim() || null, id);
+  return { ok: true };
+}
+
+export function saveOffer(db: Db, prospectId: number, o: Omit<Offer, "priceApproved" | "priceText"> & { priceText?: string; priceApproved?: boolean }): Result {
+  if (!o.scopeTitle.trim() || !o.scopeBody.trim() || !o.firstStep.trim()) return { ok: false, error: "The offer needs a scope title, what it covers and the first step." };
+  if (/free\s+trial|guarantee/i.test(`${o.scopeTitle} ${o.scopeBody} ${o.plan30} ${o.plan60} ${o.plan90}`)) return { ok: false, error: "No free trials or guaranteed results. A free public review is allowed; the scope is paid." };
+  if (o.gapCheckId && !db.prepare("SELECT 1 FROM audit_checks WHERE id = ? AND prospect_id = ? AND status = 'GAP'").get(o.gapCheckId, prospectId)) {
+    return { ok: false, error: "Tie the scope to a verified gap from this lead's audit." };
+  }
+  const price = o.priceText?.trim() || null;
+  db.prepare(
+    `INSERT INTO offers (prospect_id, gap_check_id, scope_title, scope_body, first_step, not_to_do, plan_30, plan_60, plan_90, limitations, price_text, price_approved)
+     VALUES (@p, @g, @t, @b, @f, @n, @p30, @p60, @p90, @l, @price, @pa)
+     ON CONFLICT(prospect_id) DO UPDATE SET gap_check_id=@g, scope_title=@t, scope_body=@b, first_step=@f, not_to_do=@n, plan_30=@p30, plan_60=@p60, plan_90=@p90, limitations=@l, price_text=@price, price_approved=@pa`,
+  ).run({ p: prospectId, g: o.gapCheckId, t: o.scopeTitle.trim(), b: o.scopeBody.trim(), f: o.firstStep.trim(), n: o.notToDo.trim(), p30: o.plan30.trim(), p60: o.plan60.trim(), p90: o.plan90.trim(), l: o.limitations.trim(), price, pa: price && o.priceApproved ? 1 : 0 });
+  return { ok: true };
+}
+
+export function addCompetitor(db: Db, prospectId: number, c: { name: string; locality: string; sourceUrl: string; journeyNotes: string }): Result {
+  if (!c.name.trim() || !c.locality.trim() || !c.journeyNotes.trim() || !/^https?:\/\//.test(c.sourceUrl.trim())) {
+    return { ok: false, error: "A competitor needs its name, locality, a source link and what the same customer journey looked like." };
+  }
+  db.prepare("INSERT INTO competitors (prospect_id, name, locality, source_url, journey_notes, checked_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(prospectId, c.name.trim(), c.locality.trim(), c.sourceUrl.trim(), c.journeyNotes.trim(), new Date().toISOString());
+  return { ok: true };
+}
+
+export const activityLog = (db: Db, prospectId: number) =>
+  db.prepare(
+    `SELECT at, action, detail FROM audit_log WHERE (entity = 'prospect' AND entity_id = ?)
+       OR (entity = 'draft' AND entity_id IN (SELECT id FROM drafts WHERE prospect_id = ?)) ORDER BY id DESC LIMIT 60`,
+  ).all(prospectId, prospectId) as { at: string; action: string; detail: string | null }[];
+
+export const demoResponses = (db: Db, prospectId: number) =>
+  db.prepare("SELECT name, contact, message, created_at AS createdAt FROM demo_responses WHERE prospect_id = ? ORDER BY id DESC").all(prospectId) as { name: string; contact: string; message: string | null; createdAt: string }[];

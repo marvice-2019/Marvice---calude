@@ -1,67 +1,70 @@
 import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { migrate } from "../src/lib/migrate";
-import { seedDemo } from "../src/lib/seed";
 import { prospectId, testDb } from "./helpers";
 
-const insertEvidence =
-  "INSERT INTO evidence (prospect_id, field, value, status, reason, source_url, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?)";
-
-describe("database", () => {
-  it("migrates once and seeds once", () => {
+describe("schema rules", () => {
+  it("applies every migration and seeds the fixtures", () => {
     const db = testDb();
-    expect(migrate(db)).toEqual([]);
-    expect(seedDemo(db)).toBe(0);
-    expect((db.prepare("SELECT COUNT(*) AS n FROM prospects").get() as { n: number }).n).toBe(5);
+    const names = db.prepare("SELECT name FROM schema_migrations ORDER BY name").all().map((r) => (r as { name: string }).name);
+    expect(names).toEqual(["001_init.sql", "002_demo_sites.sql", "003_lead_desk_v2.sql"]);
+    expect((db.prepare("SELECT COUNT(*) AS n FROM prospects").get() as { n: number }).n).toBe(6);
   });
 
-  it("refuses a verified fact without a source", () => {
-    const db = testDb();
-    const id = prospectId(db, "Demo Filter Kaapi House");
-    expect(() =>
-      db.prepare(insertEvidence).run(id, "google_rating", "4.6", "VERIFIED", null, null, "2026-12-01T00:00:00Z"),
-    ).toThrow(/CHECK/);
+  it("refuses a Not verified claim that carries an observation or a figure", () => {
+    const db = testDb(), id = prospectId(db, "BuCo.");
+    const insert = db.prepare("INSERT INTO evidence (prospect_id, topic, claim, observed, value, status, reason, checked_at) VALUES (?, 'x', 'x', ?, ?, 'NOT_VERIFIED', 'failed', '2026-12-12T00:00:00Z')");
+    expect(() => insert.run(id, "seen", null)).toThrow();
+    expect(() => insert.run(id, null, "4.5")).toThrow();
+    expect(() => insert.run(id, null, null)).not.toThrow();
   });
 
-  it("refuses a Not verified fact that carries a value or lacks a reason", () => {
-    const db = testDb();
-    const id = prospectId(db, "Demo Filter Kaapi House");
-    const insert = db.prepare(insertEvidence);
-    expect(() => insert.run(id, "headcount", "about 20", "NOT_VERIFIED", "guess", null, "2026-12-01T00:00:00Z")).toThrow(/CHECK/);
-    expect(() => insert.run(id, "headcount", null, "NOT_VERIFIED", null, null, "2026-12-01T00:00:00Z")).toThrow(/CHECK/);
+  it("refuses a verified observation without its link and publisher", () => {
+    const db = testDb(), id = prospectId(db, "BuCo.");
+    expect(() => db.prepare("INSERT INTO evidence (prospect_id, topic, claim, observed, status, checked_at) VALUES (?, 'x', 'x', 'seen', 'VERIFIED_OBSERVATION', '2026-12-12T00:00:00Z')").run(id)).toThrow();
   });
 
-  it("refuses an email address without its source and check time", () => {
-    const db = testDb();
-    const id = prospectId(db, "Demo Filter Kaapi House");
-    expect(() =>
-      db.prepare("INSERT INTO contacts (prospect_id, email) VALUES (?, ?)").run(id, "owner@filter-kaapi-house.example"),
-    ).toThrow(/CHECK/);
+  it("refuses a contact address without where it came from, and a second record of the same address", () => {
+    const db = testDb(), id = prospectId(db, "BuCo.");
+    expect(() => db.prepare("INSERT INTO contacts (prospect_id, email) VALUES (?, 'a@b.example')").run(id)).toThrow();
+    expect(() => db.prepare("INSERT INTO contacts (prospect_id, email, source_url, checked_at) VALUES (?, 'admissions@lakeside-academy.example', 'https://x.example', '2026-12-12')").run(id)).toThrow();
   });
 
-  it("refuses a duplicate contact address", () => {
+  it("refuses a gap or a pass that rests on no evidence", () => {
+    const db = testDb(), id = prospectId(db, "BuCo.");
+    const insert = db.prepare("INSERT INTO audit_checks (prospect_id, area, key, label, status, impact, fix, verify) VALUES (?, 'website', ?, 'x', ?, 'i', 'f', 'v')");
+    expect(() => insert.run(id, "k1", "GAP")).toThrow();
+    expect(() => insert.run(id, "k2", "WORKS")).toThrow();
+  });
+
+  it("allows only the eleven stages", () => {
     const db = testDb();
-    const id = prospectId(db, "Demo Filter Kaapi House");
-    expect(() =>
-      db
-        .prepare("INSERT INTO contacts (prospect_id, email, source_url, checked_at) VALUES (?, ?, ?, ?)")
-        .run(id, "admissions@lakeside-academy.example", "https://lakeside-academy.example/contact", "2026-12-01T00:00:00Z"),
-    ).toThrow(/UNIQUE/);
+    expect(() => db.prepare("UPDATE prospects SET stage = 'CONTACTED'").run()).toThrow();
   });
 });
 
-describe("fixtures and env example", () => {
-  it("fixtures use only reserved .example addresses", () => {
-    const text = fs.readFileSync("db/seeds/demo.json", "utf8");
-    const hosts = [...text.matchAll(/(?:@|https?:\/\/)([a-z0-9.-]+)/gi)].map((m) => m[1]!);
-    expect(hosts.length).toBeGreaterThan(0);
-    expect(hosts.filter((h) => !h.endsWith(".example"))).toEqual([]);
+describe("fixtures and secrets", () => {
+  const root = path.join(__dirname, "..");
+
+  it("keeps demo fixtures fictional", () => {
+    const text = fs.readFileSync(path.join(root, "db", "seeds", "demo.json"), "utf8");
+    const hosts = [...text.matchAll(/https?:\/\/([^/"\s]+)/g)].map((m) => m[1]);
+    const emails = [...text.matchAll(/[\w.+-]+@([\w.-]+)/g)].map((m) => m[1]);
+    for (const host of [...hosts, ...emails]) expect(host?.endsWith(".example")).toBe(true);
   });
 
-  it("the env example holds no secret values", () => {
-    const lines = fs.readFileSync(".env.example", "utf8").split("\n").filter((l) => /^[A-Z_]+=/.test(l));
-    const secretLines = lines.filter((l) => /SECRET|KEY|PASSWORD|TENANT|CLIENT_ID|JSON_PATH|SHEETS_ID/.test(l.split("=")[0]!));
-    expect(secretLines.length).toBeGreaterThan(0);
-    expect(secretLines.filter((l) => l.split("=")[1] !== "")).toEqual([]);
+  it("stores no email or phone for BuCo. and marks the audit as historical", () => {
+    const db = testDb(), id = prospectId(db, "BuCo.");
+    const contacts = db.prepare("SELECT email, phone FROM contacts WHERE prospect_id = ?").all(id) as { email: string | null; phone: string | null }[];
+    expect(contacts.every((c) => c.email === null && c.phone === null)).toBe(true);
+    const live = db.prepare("SELECT COUNT(*) AS n FROM evidence WHERE prospect_id = ? AND status IN ('VERIFIED_OBSERVATION','REPORTED_BY_SOURCE') AND historical = 0").get(id) as { n: number };
+    expect(live.n).toBe(0);
+  });
+
+  it("ships an env example with no values for secrets", () => {
+    const lines = fs.readFileSync(path.join(root, ".env.example"), "utf8").split("\n");
+    for (const key of ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEARCH_API_KEY", "ADMIN_PASSWORD"]) {
+      expect(lines).toContain(`${key}=`);
+    }
   });
 });

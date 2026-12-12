@@ -1,89 +1,143 @@
 {
-  "_note": "Fictional demo fixtures. Every business, person, address and URL here is invented and uses the reserved .example domain. Do not add real prospects, real emails or credentials to this file.",
+  "_note": "Fictional fixtures on the reserved .example domain. No real business, person or address.",
   "prospects": [
     {
       "business_name": "Demo Lakeside Academy",
+      "domain": "lakeside-academy.example",
+      "website": "https://lakeside-academy.example",
       "sector": "education",
       "city": "Bengaluru",
-      "offering": "marvice",
-      "website": "https://lakeside-academy.example",
-      "status": "READY",
-      "notes": "Demo record with a verified contact and mixed evidence.",
+      "area": "Demo Layout",
+      "stage": "QUALIFIED",
       "contacts": [
         {
           "name": "Demo Admissions Office",
           "role": "Admissions",
           "email": "admissions@lakeside-academy.example",
           "source_url": "https://lakeside-academy.example/contact",
-          "checked_at": "2026-12-01T09:00:00.000Z"
+          "checked_at": "2026-12-10T05:30:00Z"
         }
       ],
       "evidence": [
         {
-          "field": "admissions_page_has_enquiry_form",
-          "value": "No enquiry form on the admissions page",
-          "status": "VERIFIED",
+          "ref": "form",
+          "topic": "evidence_of_need",
+          "claim": "The admissions enquiry form asks for 14 fields before a parent can send it",
+          "observed": "Enquiry form on the admissions page shows 14 required fields on a phone screen",
+          "value": "14",
+          "status": "VERIFIED_OBSERVATION",
+          "confidence": "high",
+          "publisher": "Demo Lakeside Academy website",
           "source_url": "https://lakeside-academy.example/admissions",
-          "checked_at": "2026-12-01T09:05:00.000Z"
+          "checked_at": "2026-12-10T05:30:00Z"
         },
         {
-          "field": "instagram_post_count",
+          "ref": "https",
+          "topic": "website_https",
+          "claim": "The site loads over HTTPS",
+          "observed": "Home page loads on https with a valid certificate",
+          "status": "VERIFIED_OBSERVATION",
+          "confidence": "high",
+          "publisher": "Demo Lakeside Academy website",
+          "source_url": "https://lakeside-academy.example",
+          "checked_at": "2026-12-10T05:30:00Z"
+        },
+        {
+          "topic": "buying_trigger",
+          "claim": "Admissions for the next academic year are open",
+          "observed": "Banner on the home page reads Admissions open",
+          "status": "VERIFIED_OBSERVATION",
+          "confidence": "medium",
+          "publisher": "Demo Lakeside Academy website",
+          "source_url": "https://lakeside-academy.example",
+          "checked_at": "2026-12-10T05:30:00Z"
+        },
+        {
+          "topic": "instagram_post_count",
+          "claim": "Instagram post count",
           "status": "NOT_VERIFIED",
-          "reason": "Profile requires login to view; not accessed.",
-          "checked_at": "2026-12-01T09:10:00.000Z"
+          "reason": "Profile requires login to view; not worked around.",
+          "checked_at": "2026-12-10T05:30:00Z"
         }
-      ]
+      ],
+      "audit": {
+        "web_form_friction": {
+          "status": "GAP",
+          "evidence": "form",
+          "priority": 1,
+          "impact": "A parent on a phone is likely to give up before finishing 14 fields, so fewer enquiries arrive.",
+          "fix": "Cut the form to name, phone, class sought and one free-text box.",
+          "verify": "Open the admissions page on a phone and count the required fields: four."
+        },
+        "web_https": {
+          "status": "WORKS",
+          "evidence": "https"
+        },
+        "soc_content_dates": {
+          "status": "NOT_VERIFIED",
+          "note": "Instagram profile requires login. Not treated as missing."
+        }
+      },
+      "offer": {
+        "gap": "web_form_friction",
+        "scope_title": "Admissions landing page with a four-field enquiry form",
+        "scope_body": "One mobile-first admissions page with a short enquiry form that reaches the admissions office directly. Paid, fixed scope.",
+        "first_step": "Confirm with the admissions office which details they need before the first call.",
+        "not_to_do": "Do not add paid ads until the shorter form is live and enquiries are being recorded.",
+        "plan_30": "Agree the fields, build and publish the admissions page.",
+        "plan_60": "Record enquiries for a month and review where they drop off.",
+        "plan_90": "Decide on campaigns from the recorded enquiries.",
+        "limitations": "Fictional demo record."
+      }
     },
     {
       "business_name": "Demo Filter Kaapi House",
+      "domain": "filter-kaapi-house.example",
+      "website": "https://filter-kaapi-house.example",
       "sector": "food",
       "city": "Chennai",
-      "offering": "marvice",
-      "website": "https://filter-kaapi-house.example",
-      "status": "NEW",
-      "notes": "Demo record with no verified email: must stay unsendable.",
-      "contacts": [{ "name": "Demo Owner", "role": "Owner" }],
+      "stage": "RESEARCHING",
+      "contacts": [
+        {
+          "name": "Demo Owner",
+          "role": "Owner"
+        }
+      ],
       "evidence": [
         {
-          "field": "google_rating",
+          "topic": "google_rating",
+          "claim": "Google rating and review count",
           "status": "NOT_VERIFIED",
-          "reason": "Listing page did not load during the check.",
-          "checked_at": "2026-12-02T10:00:00.000Z"
+          "reason": "Listing could not be opened during the check; not treated as missing.",
+          "checked_at": "2026-12-10T05:30:00Z"
         }
       ]
     },
     {
       "business_name": "Demo Deccan Dental Clinic",
+      "domain": "deccan-dental.example",
+      "website": "https://deccan-dental.example",
       "sector": "clinic",
       "city": "Hyderabad",
-      "offering": "marvice",
-      "website": "https://deccan-dental.example",
-      "status": "HOLD",
-      "notes": "Demo HOLD record: must be skipped.",
-      "contacts": [],
-      "evidence": []
+      "stage": "HOLD",
+      "private_notes": "Fictional: asked to be contacted next quarter."
     },
     {
       "business_name": "Demo Orbit Fintech Pvt Ltd",
-      "sector": "corporate_gifting",
+      "domain": "orbit-fintech.example",
+      "website": "https://orbit-fintech.example",
+      "sector": "corporate gifting",
       "city": "Bengaluru",
       "offering": "conxyou",
-      "website": "https://orbit-fintech.example",
-      "status": "EXISTING_CLIENT",
-      "notes": "Demo existing client: must be skipped.",
-      "contacts": [],
-      "evidence": []
+      "relationship": "EXISTING_CLIENT"
     },
     {
       "business_name": "Demo Coromandel Industrial Supplies",
+      "domain": "coromandel-supplies.example",
+      "website": "https://coromandel-supplies.example",
       "sector": "b2b",
       "city": "Chennai",
-      "offering": "marvice",
-      "website": "https://coromandel-supplies.example",
-      "status": "LIVE_PROPOSAL",
-      "notes": "Demo live proposal: must be skipped.",
-      "contacts": [],
-      "evidence": []
+      "relationship": "LIVE_PROPOSAL"
     }
   ]
 }

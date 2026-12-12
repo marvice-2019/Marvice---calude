@@ -2,7 +2,7 @@
 
 A local-first lead desk for Marvice Media Private Limited. It handles one prospect at a time, keeps the evidence behind every claim, and will not send anything that has not been approved exactly as written.
 
-What is built: the database and safety rules, mocked integrations, the working screens (prospect list, one-prospect view, draft review and approval) and one concept demo site for a prospect (BuCo.). Live integrations are not connected.
+What is built: the full demo flow from prospect queue to approved email, with mocked integrations. Import, evidence, public audit, report PDF, drafts, approval, the send gate, follow-ups and Excel export all work locally. Nothing is connected to a live account, and in DEMO nothing can be sent.
 
 ## Run it
 
@@ -10,43 +10,55 @@ Requires Node.js 22 or newer.
 
 ```bash
 cd marvice-lead-desk
-npm run setup      # install, create the SQLite database, load demo fixtures
+npm run setup      # install, create the SQLite database, load the demo leads and BuCo.
 npm run dev        # http://127.0.0.1:3000 (localhost only)
 ```
 
 | Command | What it does |
 | --- | --- |
-| `npm run setup` | Install dependencies, apply migrations, load the fictional demo data |
+| `npm run setup` | Install dependencies, apply migrations, load the five fictional leads and the BuCo. record |
 | `npm run dev` | Start the app on `127.0.0.1:3000` |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript, no output files |
-| `npm run test` | Vitest |
 | `npm run check` | Lint, typecheck and tests together |
-| `npm run db:migrate` | Apply pending migrations |
-| `npm run db:seed` | Load demo fixtures (does nothing if prospects already exist) |
-| `npm run db:import:buco` | Add the BuCo. prospect record and link it to its demo page |
-| `npm run db:import -- <file>` | Add prospects from any JSON file in the same shape |
+| `npm run lint` / `typecheck` / `test` | Each check on its own |
+| `npm run db:reset` | Delete the local database and rebuild it from the fixtures |
+| `npm run db:migrate` / `db:seed` | Apply pending migrations / load fixtures into an empty database |
+| `npm run db:import -- <file>` | Add leads from a JSON file in the shape of `db/prospects/buco.json` |
 | `npm run build` / `npm run start` | Production build and local start |
 
 `http://127.0.0.1:3000/api/health` reports the mode, sender status and integration state.
+
+Migration `003` replaces the first version's lead tables. An existing local database from before it loses its old leads and drafts; run `npm run db:reset` to start clean.
 
 ## Screens
 
 | Address | What it is |
 | --- | --- |
-| `/` | Prospect list: status, evidence counts, who is eligible, who has a demo site and replies |
-| `/prospects/<id>` | One prospect: status, evidence with source links and check times, contacts, demo site and its replies, drafts, new draft |
-| `/drafts/<id>` | Review sheet showing exactly what will go out, with Approve, Send and Edit |
+| `/` | Queue: Next Lead, counts, search and filters, leads ranked best first with strongest signal, open questions and one next action |
+| `/prospects/<id>` | One lead: stage, public contacts, private notes, and the Evidence, Audit, Offer, Draft and Follow-up tabs |
+| `/prospects/<id>/report` | Report preview in navy and gold, then generate, open or download the PDF |
+| `/drafts/<id>` | Approval screen: exact sender, To, CC, BCC, subject, message, attachment name and hash; Approve, Send, recovery and Edit |
+| `/follow-ups` | Reminder queue by Asia/Kolkata date, with a read-only reply check |
+| `/import` | Upload an `.xlsx` or a Google Sheets CSV export |
+| `/export` | Downloads the Excel workbook: Leads, Evidence, Follow-up Queue, Outreach Log |
 | `/demo/buco` | Concept website for BuCo. with a reply form |
 
-How the pieces connect:
+## The workflow, as tested
 
-1. A prospect record can carry a demo page (`demo_path`). The prospect view links to it.
-2. A reply left on the demo page is stored against that prospect and shows on the prospect view and in the list.
-3. An email draft can only be addressed to a contact whose email is already verified on that prospect. CC starts blank.
-4. Approve records the draft exactly as shown. Any edit afterwards cancels the approval.
-5. Send goes through the single send gate. In DEMO it is always refused.
-6. LinkedIn and Instagram drafts have no Send button. They are text to copy.
+1. Open `/`. BuCo. and Demo Lakeside Academy are at the top of the queue; HOLD, existing-client and live-proposal leads are marked "Not in queue".
+2. Open BuCo. The Evidence tab lists each claim with publisher, link, check date, what was seen, confidence and status. The December 12 audit is marked historical.
+3. Audit tab: 28 checks across website, listings, social and two competitors. Score counts verified checks only (3 of 4, 75%); coverage is shown separately (4 of 28, 14%). A failed check is Not verified, never a gap.
+4. Offer tab: one paid scope tied to the biggest verified gap. No price is shown until you mark one approved.
+5. Report: preview, then Generate. The PDF bytes are stored with their SHA-256.
+6. Draft tab: cover email with the PDF, the audit email, or a LinkedIn or Instagram message. Social drafts refuse links and pricing and are copy-only.
+7. Approval screen: Approve freezes that one version. Editing the body, a recipient or the attachment creates a new version and cancels the approval.
+8. Send: refused in DEMO. In LIVE it needs the verified sender and a valid approval, sends once per approved version, and logs the provider message ID. An uncertain send is held until Sent Items is checked.
+9. Follow-up tab: set a date; nothing is sent automatically.
+
+BuCo. has no verified email on record, so its cover email can be drafted and previewed but not approved. Demo Lakeside Academy (fictional) has one, so use it to walk the approval and send steps.
+
+### Import rules
+
+Columns are matched by header name (company, website, city, sector, contact name, role, email, phone, profile URL, stage, notes). Existing records are never changed. A row whose company domain, email or profile URL already exists is logged as a duplicate and skipped. Imported contacts are labelled as not re-checked. Notes go to private notes, which never appear in the report, drafts or export.
 
 ## BuCo. concept demo
 
@@ -58,7 +70,7 @@ How the pieces connect:
 - No prices, descriptions, address, phone, hours or Instagram handle were added, because none were verified.
 - The photographs belong to BuCo. They are cropped from the supplied screenshots for a private pitch. **Get BuCo.'s permission before this page is shown anywhere public.**
 - The photographs are **not in Git**, because this repository is public. `public/demo/buco/*.jpg` and `*.webp` are git-ignored. On a fresh copy the page shows no pictures until you rebuild them from the original screenshots: `python3 scripts/prepare-buco-photos.py <folder with IMG_5463.jpeg ... IMG_5488.jpeg and IMG_5490.png>` (needs Pillow).
-- The BuCo. prospect record (`db/prospects/buco.json`) holds no contact and records every fact as Not verified with the reason.
+- The BuCo. lead record (`db/prospects/buco.json`) is a fixture built from the 12 December audit. It holds the Instagram profile as the only public contact, no email or phone, and marks every observation as historical. Do not place an order or contact BuCo. from this app.
 
 ## Modes
 
@@ -77,28 +89,25 @@ Set the mode with `APP_MODE` in `.env.local`. An unknown value stops the app rat
 marvice-lead-desk/
   CLAUDE.md                 operating rules for every Claude session
   .env.example              settings template, no values
-  db/migrations/001_init.sql  schema: prospects, contacts, evidence, drafts, audit_log
-  db/migrations/002_demo_sites.sql  demo page link and replies
-  db/seeds/demo.json        five fictional prospects (.example domains only)
-  db/prospects/buco.json    the BuCo. prospect record, nothing verified yet
-  scripts/migrate.ts, seed.ts, import.ts
-  src/lib/config.ts         mode and sender settings
-  src/lib/db.ts, migrate.ts, seed.ts
-  src/lib/prospects.ts      prospect list and detail, status, recording evidence
-  src/lib/draft-input.ts    checks draft forms: verified recipients only
-  src/lib/responses.ts      stores replies from demo pages
-  src/lib/drafts.ts         drafts and approval tied to exact content
-  src/lib/send.ts           the single send gate
-  src/lib/eligibility.ts    who to skip
+  db/migrations/            001 to 003; 003 is the current lead desk schema
+  db/seeds/demo.json        five fictional leads (.example domains only)
+  db/prospects/buco.json    the BuCo. acceptance fixture
+  scripts/                  migrate, seed, reset, import, prepare-buco-photos.py
+  src/lib/stages.ts         the eleven stages and who may enter outreach
+  src/lib/evidence.ts       evidence rows, statuses, contradictions
+  src/lib/audit.ts          the audit checklist, score and coverage
+  src/lib/prospects.ts      lead detail, ranking, next lead, offer, notes
+  src/lib/report.ts         report content and the PDF
+  src/lib/drafts.ts         drafts, payload hash, approval
+  src/lib/send.ts           the single send gate, recovery, reply check
+  src/lib/followups.ts      reminders in Asia/Kolkata
+  src/lib/importer.ts       .xlsx and CSV import with duplicate checks
+  src/lib/exporter.ts       the Excel workbook
   src/lib/access.ts         local-only unless an admin login is set
-  src/proxy.ts              applies access.ts to every request
   src/integrations/         types.ts (boundaries), mocks.ts, index.ts (DEMO or LIVE)
   src/app/(desk)/           Lead Desk screens and their form actions
   src/app/demo/buco/        BuCo. concept site and its reply form
-  src/app/api/health/       status endpoint
-  public/demo/buco/         photographs and round plate cut-outs, local only, git-ignored
-  scripts/prepare-buco-photos.py  rebuilds those photographs from the screenshots
-  tests/                    48 tests, no live account needed
+  tests/                    54 tests, no live account needed
   data/                     local SQLite file (git-ignored)
 ```
 
@@ -115,12 +124,14 @@ General steps, the same for each integration:
 
 | Integration | What you will need | Settings |
 | --- | --- | --- |
-| Microsoft Outlook (send as yuvarajgs@marvice.in) | A Microsoft Entra app registration in the Marvice tenant with Microsoft Graph `Mail.Send` permission for that mailbox, granted by a tenant admin | `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, then `OUTLOOK_SENDER_VERIFIED=true` after a test you approve |
+| Microsoft Outlook (send as yuvarajgs@marvice.in) | A Microsoft Entra app registration in the Marvice tenant with Microsoft Graph `Mail.Send` and `Mail.Read` for that mailbox (send with HTML and attachment, look up Sent Items by the idempotency key, read replies), granted by a tenant admin | `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, then `OUTLOOK_SENDER_VERIFIED=true` after a test you approve |
 | Public search and page retrieval | An API key from the search provider you choose | `SEARCH_API_KEY` |
-| Excel export | Nothing external; it writes a local `.xlsx` file | none |
-| Google Sheets import (optional, read-only) | A Google service account with view access to the one sheet, and its key file saved outside the repo | `GOOGLE_SHEETS_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON_PATH` |
+| Excel export and sheet import | Nothing external; upload an `.xlsx` or a CSV export, download the workbook | none |
+| Google Sheets live import (optional, read-only; the CSV export already works) | A Google service account with view access to the one sheet, and its key file saved outside the repo | `GOOGLE_SHEETS_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON_PATH` |
 
 The sender is fixed to `yuvarajgs@marvice.in`. If it is not verified, sending is refused. No other sender is tried.
+
+Also still needed from you, not from an integration: approved client references (none are stored, so the report says so), an approved price per offer, two local competitors per audit, and a public email for BuCo. before its email can be approved.
 
 LinkedIn and Instagram are never connected. Drafts for those channels are text for you to copy and send yourself.
 

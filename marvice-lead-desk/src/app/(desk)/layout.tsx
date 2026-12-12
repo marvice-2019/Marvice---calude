@@ -11,11 +11,14 @@ export default function DeskLayout({ children }: { children: React.ReactNode }) 
       <header className="topbar">
         <Link href="/" className="brand">
           <span className="brand-mark" aria-hidden="true">M</span>
-          <span>
-            <strong>Lead Desk</strong>
-            <small>Marvice Media Private Limited</small>
-          </span>
+          <span><strong>Lead Desk</strong><small>Marvice Media Private Limited</small></span>
         </Link>
+        <nav aria-label="Main">
+          <Link href="/">Queue</Link>
+          <Link href="/follow-ups">Follow-ups</Link>
+          <Link href="/import">Import</Link>
+          <a href="/export">Export Excel</a>
+        </nav>
         <p className={`mode mode-${config.mode.toLowerCase()}`}>
           <strong>{config.mode}</strong>
           <span>{config.mode === "DEMO" ? "Nothing leaves this machine" : "Each send needs your approval"}</span>
@@ -23,7 +26,7 @@ export default function DeskLayout({ children }: { children: React.ReactNode }) 
       </header>
       <main>{children}</main>
       <footer className="deskfoot">
-        Sender {config.sender} ({config.senderVerified ? "verified" : "not verified, cannot send"}). CC is blank unless chosen for a specific email.
+        Sender {config.sender} ({config.senderVerified ? "verified" : "not verified, cannot send"}). CC and BCC are blank unless chosen for a specific email. Follow-ups are never sent automatically.
       </footer>
     </div>
   );

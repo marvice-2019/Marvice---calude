@@ -1,54 +1,217 @@
 {
-  "_note": "A real prospect, not a fixture. Loaded only by `npm run db:import:buco`. Nothing here is verified yet: every fact is recorded as Not verified with the reason. No contact address is stored because none has been verified.",
+  "_note": "Acceptance-test record. The 12 Dec 2026 audit is stored as historical evidence, not live data. BuCo. has not been contacted and no order was placed.",
   "prospects": [
     {
       "business_name": "BuCo.",
       "sector": "food",
       "city": "Bengaluru",
-      "offering": "marvice",
-      "status": "RESEARCHING",
+      "area": "Kodihalli",
+      "stage": "RESEARCHING",
       "demo_path": "/demo/buco",
-      "notes": "Cafe. Source material so far: Instagram screenshots and one video supplied by Yuvaraj on 2026-12-12. A concept demo site is attached. Not a client; no approved reference.",
-      "contacts": [],
+      "private_notes": "Concept page at /demo/buco is for a private pitch only. Do not contact until Yuvaraj directs.",
+      "contacts": [
+        {
+          "name": "BuCo. Bengaluru (official Instagram)",
+          "role": "Business profile",
+          "profile_url": "https://www.instagram.com/buco.blr/",
+          "source_url": "https://www.instagram.com/buco.blr/",
+          "checked_at": "2026-12-12T09:06:00Z"
+        }
+      ],
       "evidence": [
         {
-          "field": "bengaluru_outlet_location",
-          "status": "NOT_VERIFIED",
-          "reason": "A search summary of a Restaurant India article names Kodihalli, near Indiranagar. The article itself returned HTTP 403 when opened, so it was not read.",
-          "source_url": "https://www.restaurantindia.in/news/mangalorean-caf-brand-buco-enters-bengaluru-with-new-outlet-in-kodihalli.n17594",
-          "checked_at": "2026-12-12T09:20:00.000Z"
+          "ref": "bio",
+          "topic": "social_bio_link",
+          "claim": "The Bengaluru Instagram bio links to Google Maps",
+          "observed": "Profile buco.blr (name shown: bucobengaluru) shows a maps.app.goo.gl link in the bio, followed by \"and 1 more\"",
+          "status": "VERIFIED_OBSERVATION",
+          "confidence": "high",
+          "publisher": "Instagram, buco.blr (screenshot supplied by Yuvaraj GS, 12 Dec 2026)",
+          "source_url": "https://www.instagram.com/buco.blr/",
+          "checked_at": "2026-12-12T09:06:00Z",
+          "historical": true
         },
         {
-          "field": "breakfast_hours",
-          "status": "NOT_VERIFIED",
-          "reason": "A supplied screenshot reads 'Breakfast at buco. 8AM onwards'. The live post and current hours were not checked.",
-          "checked_at": "2026-12-12T09:20:00.000Z"
+          "ref": "profile",
+          "topic": "official_profile",
+          "claim": "buco.blr is the outlet's own Instagram profile",
+          "observed": "Category Bakery; bio reads \"Artisanal bakehouse | Cafe, 8AM to 9PM, Closed on Tuesdays, From Mangalore with love!\"; highlights Catering and Brunch",
+          "status": "VERIFIED_OBSERVATION",
+          "confidence": "high",
+          "publisher": "Instagram, buco.blr (screenshot supplied by Yuvaraj GS, 12 Dec 2026)",
+          "source_url": "https://www.instagram.com/buco.blr/",
+          "checked_at": "2026-12-12T09:06:00Z",
+          "historical": true
         },
         {
-          "field": "weekend_brunch_menu",
-          "status": "NOT_VERIFIED",
-          "reason": "A supplied screenshot reads 'Weekends at buco. We have a special brunch menu!!'. The live post was not checked.",
-          "checked_at": "2026-12-12T09:20:00.000Z"
+          "ref": "hours",
+          "topic": "opening_hours",
+          "claim": "Open 8AM to 9PM, closed on Tuesdays",
+          "observed": "Bio text: \"8AM to 9PM\" and \"Closed on Tuesdays\"",
+          "value": "8AM to 9PM, closed Tuesdays",
+          "status": "VERIFIED_OBSERVATION",
+          "confidence": "high",
+          "publisher": "Instagram, buco.blr (screenshot supplied by Yuvaraj GS, 12 Dec 2026)",
+          "source_url": "https://www.instagram.com/buco.blr/",
+          "checked_at": "2026-12-12T09:06:00Z",
+          "historical": true
         },
         {
-          "field": "instagram_handle",
-          "status": "NOT_VERIFIED",
-          "reason": "Not found in search results. Instagram was not opened; it is never accessed by login from this app.",
-          "checked_at": "2026-12-12T09:20:00.000Z"
+          "topic": "instagram_followers",
+          "claim": "Follower and post count on 12 Dec 2026",
+          "observed": "3,565 followers, 42 posts, 1 following",
+          "value": "3565",
+          "status": "VERIFIED_OBSERVATION",
+          "confidence": "high",
+          "publisher": "Instagram, buco.blr (screenshot supplied by Yuvaraj GS, 12 Dec 2026)",
+          "source_url": "https://www.instagram.com/buco.blr/",
+          "checked_at": "2026-12-12T09:06:00Z",
+          "historical": true
         },
         {
-          "field": "existing_website",
-          "status": "NOT_VERIFIED",
-          "reason": "No official website was found in search results. Absence of a result is not proof that none exists.",
-          "checked_at": "2026-12-12T09:20:00.000Z"
+          "topic": "buying_trigger",
+          "claim": "A Mangalore-based brand has opened a Bengaluru outlet",
+          "observed": "Bio reads \"From Mangalore with love!\"; a post is lettered \"Mangalore-based BuCo. opens in Bengaluru\"",
+          "status": "VERIFIED_OBSERVATION",
+          "confidence": "medium",
+          "publisher": "Instagram, buco.blr (screenshot supplied by Yuvaraj GS, 12 Dec 2026)",
+          "source_url": "https://www.instagram.com/buco.blr/",
+          "checked_at": "2026-12-12T09:06:00Z",
+          "historical": true
         },
         {
-          "field": "contact_email",
+          "ref": "order",
+          "topic": "evidence_of_need",
+          "claim": "The parent brand's ordering link opens a Mangaluru menu, not a Kodihalli one",
+          "observed": "In the 12 Dec audit the parent brand's ordering link opened a menu for Mangaluru",
+          "status": "REPORTED_BY_SOURCE",
+          "confidence": "medium",
+          "publisher": "Marvice audit notes, 12 Dec 2026 (Yuvaraj GS)",
+          "checked_at": "2026-12-12T09:06:00Z",
+          "historical": true
+        },
+        {
+          "topic": "kodihalli_preorder",
+          "claim": "An online preorder route for the Kodihalli outlet",
           "status": "NOT_VERIFIED",
-          "reason": "No public contact address was found. None has been guessed.",
-          "checked_at": "2026-12-12T09:20:00.000Z"
+          "reason": "No Kodihalli preorder route was found in the 12 Dec audit. That is not confirmation that none exists: confirm the existing ordering process with the owner.",
+          "checked_at": "2026-12-12T09:06:00Z",
+          "historical": true
+        },
+        {
+          "topic": "second_bio_link",
+          "claim": "Where the second bio link (\"and 1 more\") leads",
+          "status": "NOT_VERIFIED",
+          "reason": "The second link is collapsed in the screenshot and was not opened.",
+          "checked_at": "2026-12-12T09:06:00Z",
+          "historical": true
+        },
+        {
+          "ref": "ads",
+          "topic": "ad_library",
+          "claim": "The Ad Library keyword result is a different advertiser",
+          "observed": "A keyword search returned a result that belonged to another advertiser, not BuCo.",
+          "status": "REPORTED_BY_SOURCE",
+          "confidence": "medium",
+          "publisher": "Meta Ad Library, via Marvice audit notes, 12 Dec 2026 (Yuvaraj GS)",
+          "source_url": "https://www.facebook.com/ads/library/",
+          "checked_at": "2026-12-12T09:06:00Z",
+          "historical": true
+        },
+        {
+          "topic": "location",
+          "claim": "The Bengaluru outlet is in Kodihalli",
+          "observed": "The 12 Dec audit records the outlet as Kodihalli, Bengaluru",
+          "status": "REPORTED_BY_SOURCE",
+          "confidence": "medium",
+          "publisher": "Marvice audit notes, 12 Dec 2026 (Yuvaraj GS)",
+          "checked_at": "2026-12-12T09:06:00Z",
+          "historical": true
+        },
+        {
+          "topic": "location_press",
+          "claim": "Press coverage of the Bengaluru opening",
+          "status": "NOT_VERIFIED",
+          "reason": "The article returned HTTP 403 to an automated request. Access was not worked around.",
+          "checked_at": "2026-12-12T06:00:00Z",
+          "historical": true
+        },
+        {
+          "topic": "decision_maker",
+          "claim": "Who decides on website and marketing work",
+          "status": "NOT_VERIFIED",
+          "reason": "No owner or manager is named on the material seen. Not guessed.",
+          "checked_at": "2026-12-12T09:06:00Z"
+        },
+        {
+          "topic": "prior_outreach",
+          "claim": "Marvice has not contacted BuCo. before",
+          "observed": "No message to BuCo. is logged in this desk",
+          "status": "INFERENCE",
+          "confidence": "medium",
+          "reason": "Rests on this desk's own log only; Yuvaraj to confirm nothing was sent from elsewhere.",
+          "checked_at": "2026-12-12T09:06:00Z"
         }
-      ]
+      ],
+      "audit": {
+        "soc_official_profile": {
+          "status": "WORKS",
+          "evidence": "profile"
+        },
+        "soc_bio_link": {
+          "status": "WORKS",
+          "evidence": "bio",
+          "note": "Directions are one tap from the profile."
+        },
+        "list_hours": {
+          "status": "WORKS",
+          "evidence": "hours",
+          "note": "Hours as stated on Instagram. The Google listing itself was not opened."
+        },
+        "soc_ordering_route": {
+          "status": "GAP",
+          "evidence": "order",
+          "priority": 1,
+          "impact": "A Bengaluru customer who follows the parent brand's ordering link lands on a Mangaluru menu and has no clear way to order or preorder from Kodihalli.",
+          "fix": "First confirm how Kodihalli takes orders today. Then give the outlet its own page with Menu, Directions and a Cake Preorder Request, and link it from the Bengaluru bio.",
+          "verify": "From the buco.blr bio on a phone, reach the Kodihalli menu and the preorder request in two taps or fewer."
+        },
+        "soc_ads": {
+          "status": "NOT_VERIFIED",
+          "note": "An Ad Library keyword hit belonged to another advertiser. BuCo.'s own ad status is not established and nothing is attributed to it."
+        },
+        "list_google_named": {
+          "status": "NOT_VERIFIED",
+          "note": "The Maps link in the bio was seen but not opened, so the listing's name and details are not confirmed. Not treated as missing."
+        },
+        "list_rating_reviews": {
+          "status": "NOT_VERIFIED",
+          "note": "Listing not opened. No rating or review count is recorded."
+        },
+        "web_location_contact": {
+          "status": "NOT_VERIFIED",
+          "note": "No Bengaluru website was identified in the 12 Dec audit. Not treated as missing."
+        },
+        "web_next_action": {
+          "status": "NOT_VERIFIED",
+          "note": "No Bengaluru website was identified in the 12 Dec audit. Not treated as missing."
+        },
+        "soc_comments_replies": {
+          "status": "NOT_VERIFIED",
+          "note": "Comments are not visible in the supplied screenshots."
+        }
+      },
+      "offer": {
+        "gap": "soc_ordering_route",
+        "scope_title": "Kodihalli page: Menu, Directions and Cake Preorder Request",
+        "scope_body": "One mobile-first page for the Kodihalli outlet with the current menu, one-tap directions and a short cake preorder request that reaches the outlet. Paid, fixed scope, agreed before work starts.",
+        "first_step": "Confirm the existing ordering process with the owner: how Kodihalli takes orders and cake preorders today, and whether a route already exists that the audit did not find.",
+        "not_to_do": "Do not run ads or change the parent brand's ordering link until the Kodihalli ordering process is confirmed.",
+        "plan_30": "Confirm the ordering process. Agree the menu and preorder fields. Build and publish the Kodihalli page and link it from the Bengaluru bio.",
+        "plan_60": "Record preorder requests and direction taps for a month. Fix what customers get stuck on.",
+        "plan_90": "Review the recorded requests with the owner and decide whether social content or campaigns are worth adding.",
+        "limitations": "The Mangaluru-menu finding comes from audit notes of 12 Dec 2026 with no link recorded; it should be re-checked live before it is put to BuCo."
+      }
     }
   ]
 }

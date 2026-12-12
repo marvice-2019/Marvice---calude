@@ -23,8 +23,9 @@ export function getIntegrations(config: AppConfig): Integrations {
   return {
     kind: "not-connected",
     search: { search: notConnected("Public search"), fetchPage: notConnected("Page retrieval") },
-    outlook: { send: notConnected("Microsoft Outlook") },
-    excel: { exportRows: notConnected("Excel export") },
-    sheets: { readRows: notConnected("Google Sheets import") },
+    mail: {
+      capabilities: { html: true, attachments: true },
+      send: notConnected("Microsoft Outlook"), findSent: notConnected("Microsoft Outlook"), checkReplies: notConnected("Microsoft Outlook"),
+    },
   };
 }
