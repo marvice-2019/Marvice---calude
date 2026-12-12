@@ -33,3 +33,15 @@ video.marvice.tech/brag-output/work/
 .locks/
 design-log/
 .prodscope/
+
+# Ruflo local secrets and runtime data
+.env
+.env.local
+.env.*.local
+.claude-flow/data/
+.claude-flow/logs/
+.claude-flow/sessions/
+.swarm/
+.claude-flow/daemon-state.json
+.claude-flow/daemon.stopped
+.claude-flow/metrics/
