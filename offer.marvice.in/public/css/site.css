@@ -241,6 +241,13 @@ details a { color: var(--red); font-weight: 600; }
 .bill { background: var(--cream); border-radius: 12px; padding: 6px 16px; margin-bottom: 14px; }
 .bill div { display: flex; justify-content: space-between; padding: 8px 0; font-size: .95rem; }
 .bill__total { border-top: 1px dashed #b9a688; font-weight: 800; font-size: 1.05rem !important; }
+.gate { border: 0; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gate[hidden] { display: none; }
+.gate legend { font-size: .875rem; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.gate label { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1.5px solid #d9cab0; border-radius: 12px; cursor: pointer; font-size: .8rem; color: var(--muted); }
+.gate label:has(:checked) { border-color: var(--red); background: #fff; }
+.gate input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--red); flex: none; }
+.gate b { display: block; font-size: .95rem; color: var(--ink); }
 .msg { color: var(--red-hi); font-size: .9rem; font-weight: 600; margin-bottom: 10px; }
 .msg:empty { display: none; }
 .fine { font-size: .8rem; color: var(--muted); margin-top: 12px; text-align: center; }

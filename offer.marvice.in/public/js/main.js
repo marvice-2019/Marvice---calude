@@ -1,5 +1,5 @@
 // Offer page: live slot count and bookings list, countdown, booking form and payment.
-import { wa, post, checkout, loadCheckout, UNCONFIRMED } from './pay.js';
+import { wa, post, checkout, loadCheckout, showGateways, UNCONFIRMED } from './pay.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sheet = $('#book'), form = $('#bookForm'), done = $('#bookDone'), msg = $('#bookMsg'), go = $('#bookGo');
@@ -18,6 +18,7 @@ function ago(iso) {
 
 function render() {
   const { batch, booked, recent } = offer;
+  showGateways(offer.gateways);
   $$('[data-booked]').forEach(e => e.textContent = booked);
   $$('[data-batch-no]').forEach(e => e.textContent = batch.number);
   $$('[data-batch-left]').forEach(e => e.textContent = batch.left);
@@ -65,7 +66,7 @@ function openSheet() {
   if (offer && !offer.open) return;
   if (offer && !offer.payments_on) return void window.open(wa('Hi Marvice, I want to book a slot in the ₹3,999 Website + SEO offer.'), '_blank', 'noopener');
   sheet.showModal();
-  loadCheckout().catch(() => {});                       // warm it up while the form is being filled
+  if (offer?.gateways?.includes('razorpay')) loadCheckout().catch(() => {});                       // warm it up while the form is being filled
   track('InitiateCheckout', 'begin_checkout', { value: 999, currency: 'INR' });
 }
 
@@ -76,11 +77,13 @@ sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); })
 form.addEventListener('submit', async e => {
   e.preventDefault();
   const body = Object.fromEntries(new FormData(form)); body.hide_name = form.elements.hide_name.checked;
-  const label = go.textContent;
+  const label = go.textContent; let leaving = false;
+  if (form.elements.gateway.closest('fieldset').hidden) delete body.gateway;   // no choice was offered: the server picks
   go.disabled = true; go.textContent = 'Opening secure payment…'; showErrors();
   try {
     const out = await post('/api/bookings', body);
     if (!out.ok) { showErrors(out.errors || { form: 'Something went wrong. Please try again.' }); $('.is-bad input', form)?.focus(); return; }
+    if (out.redirect) { leaving = true; go.textContent = 'Taking you to PhonePe…'; return void (location.href = out.redirect); }
     if (!out.order) return;                              // nothing to pay
     sheet.close();                                       // Razorpay draws its own window; a modal sheet would sit on top of it
     const paid = await checkout(out, 'Website + SEO offer: slot booking');
@@ -95,7 +98,7 @@ form.addEventListener('submit', async e => {
     track('Purchase', 'purchase', { value: 999, currency: 'INR', transaction_id: paid.ref });
     refresh();
   } catch { showErrors({ form: 'We could not reach the server. Check your connection and try again.' }); if (!sheet.open) sheet.showModal(); }
-  finally { go.disabled = false; go.textContent = label; }
+  finally { if (!leaving) { go.disabled = false; go.textContent = label; } }
 });
 
 // The phone booking bar appears once the hero button has scrolled away, and hides again at the last call.

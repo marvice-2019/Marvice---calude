@@ -48,7 +48,7 @@
         <a class="link" href="#work">See sites we have built</a>
       </div>
       <ul class="assure">
-        <li>Secure payment by Razorpay</li>
+        <li>Secure payment by <span data-gateway-names>Razorpay</span></li>
         <li>GST invoice on every payment</li>
         <li>100+ active clients</li>
       </ul>
@@ -164,7 +164,7 @@
     </div>
     <ul class="trust__points">
       <li><h3>You pay most of it after delivery</h3><p>₹999 holds your slot. The remaining ₹3,000 is due only when your site is live.</p></li>
-      <li><h3>Payments handled by Razorpay</h3><p>UPI, cards, net banking and wallets. Your card details never touch our servers.</p></li>
+      <li><h3>Payments handled by <span data-gateway-names>Razorpay</span></h3><p>UPI, cards, net banking and wallets. Your card details never touch our servers.</p></li>
       <li><h3>GST invoice every time</h3><p>Add your GSTIN while booking and claim the input credit.</p></li>
       <li><h3>Refund if you change your mind</h3><p>Cancel before we start work on your site and the ₹999 comes back in full.</p></li>
     </ul>
@@ -182,7 +182,7 @@
     <details><summary>Can I get my ₹999 back?</summary><p>Yes, in full, if you cancel before we start work on your site. Once design work has started the booking amount is not refundable. The full terms are on the <a href="/terms">offer terms</a> page.</p></details>
     <details><summary>Do you guarantee a first-page Google ranking?</summary><p>No, and nobody honestly can. We set your site up the way Google wants it: fast, mobile friendly, with the right titles, schema and sitemap. Where you rank after that depends on your competition and on time.</p></details>
     <details><summary>Do I need a domain and hosting?</summary><p>Yes. If you already have them, we use yours. If you do not, we help you buy them in your own name, at the provider's price.</p></details>
-    <details><summary>How do I pay?</summary><p>Online through Razorpay, by UPI, debit or credit card, net banking or wallet. You get a payment receipt by email, and a GST invoice from Marvice Media Private Limited.</p></details>
+    <details><summary>How do I pay?</summary><p>Online through <span data-gateway-names>Razorpay</span>, by UPI, debit or credit card, net banking or wallet. You get a payment receipt by email, and a GST invoice from Marvice Media Private Limited.</p></details>
   </div>
 </section>
 
@@ -235,9 +235,14 @@
       <div><dt>GST 18%</dt><dd>₹179.82</dd></div>
       <div class="bill__total"><dt>Pay now</dt><dd>₹1,178.82</dd></div>
     </dl>
+    <fieldset class="gate" data-gateways hidden>
+      <legend>Pay with</legend>
+      <label><input type="radio" name="gateway" value="razorpay" checked><span><b>Razorpay</b>UPI, cards, net banking</span></label>
+      <label><input type="radio" name="gateway" value="phonepe"><span><b>PhonePe</b>UPI, cards, net banking</span></label>
+    </fieldset>
     <p class="msg" id="bookMsg" role="alert"></p>
     <button class="btn btn--gold btn--block btn--lg" type="submit" id="bookGo">Pay ₹1,178.82 securely</button>
-    <p class="fine">₹3,000 + GST is due only after your site is live. By paying you agree to the <a href="/terms" target="_blank" rel="noopener">offer terms</a>. Payment is processed by Razorpay.</p>
+    <p class="fine">₹3,000 + GST is due only after your site is live. By paying you agree to the <a href="/terms" target="_blank" rel="noopener">offer terms</a>. Payment is processed by <span data-gateway-names>Razorpay</span>.</p>
   </form>
 
   <div class="done" id="bookDone" hidden tabindex="-1">

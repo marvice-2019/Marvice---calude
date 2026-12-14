@@ -19,7 +19,15 @@ const WEBHOOK_SECRET = env.RAZORPAY_WEBHOOK_SECRET || '';
 const RZP_API = env.RAZORPAY_API_BASE || 'https://api.razorpay.com';
 const NOTIFY_WEBHOOK_URL = env.NOTIFY_WEBHOOK_URL || '';            // optional: n8n alert on each paid booking
 const ENDS_AT = new Date(env.OFFER_ENDS_AT || '2026-12-31T23:59:59+05:30');
-const PAY_ON = !!(KEY_ID && KEY_SECRET);
+const PP_ID = env.PHONEPE_CLIENT_ID || '', PP_SECRET = env.PHONEPE_CLIENT_SECRET || '', PP_VERSION = env.PHONEPE_CLIENT_VERSION || '1';
+const PP_HOOK_USER = env.PHONEPE_WEBHOOK_USER || '', PP_HOOK_PASSWORD = env.PHONEPE_WEBHOOK_PASSWORD || '';
+const PP_SANDBOX = 'https://api-preprod.phonepe.com/apis/pg-sandbox';
+const PP = env.PHONEPE_API_BASE ? { auth: `${env.PHONEPE_API_BASE}/v1/oauth/token`, pg: env.PHONEPE_API_BASE }      // tests point this at a stand-in
+  : env.PHONEPE_ENV === 'sandbox' ? { auth: `${PP_SANDBOX}/v1/oauth/token`, pg: PP_SANDBOX }
+  : { auth: 'https://api.phonepe.com/apis/identity-manager/v1/oauth/token', pg: 'https://api.phonepe.com/apis/pg' };
+const PUBLIC_URL = (env.PUBLIC_URL || 'https://offer.marvice.in').replace(/\/$/, '');
+const GATEWAYS = [...(KEY_ID && KEY_SECRET ? ['razorpay'] : []), ...(PP_ID && PP_SECRET ? ['phonepe'] : [])];
+const PAY_ON = GATEWAYS.length > 0;
 if (Number.isNaN(ENDS_AT.getTime())) throw new Error('OFFER_ENDS_AT is not a valid date');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -93,7 +101,7 @@ function tracking() {
   return out;
 }
 const page = name => fs.readFileSync(path.join(PUB, name), 'utf8').replace('<!--tracking-->', tracking());
-const PAGES = { '/': page('index.html'), '/terms': page('terms.html'), pay: page('pay.html') };
+const PAGES = { '/': page('index.html'), '/terms': page('terms.html'), '/paid': page('paid.html'), pay: page('pay.html') };
 const sendPage = (res, html) => send(res, 200, html, { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-cache' });
 
 function readRaw(req, limit) {
@@ -142,7 +150,7 @@ const amounts = kind => ({ base: PRICE[kind], gst: gstOn(PRICE[kind]), total: wi
 function offerState() {
   const booked = q.count.get().n;
   return {
-    open: Date.now() < ENDS_AT.getTime(), ends_at: ENDS_AT.toISOString(), payments_on: PAY_ON,
+    open: Date.now() < ENDS_AT.getTime(), ends_at: ENDS_AT.toISOString(), payments_on: PAY_ON, gateways: GATEWAYS,
     price: { booking: amounts('booking'), balance: amounts('balance') },
     booked, batch: batchOf(booked),
     recent: q.recent.all().map(r => ({ name: publicName(r.name, r.hide_name), city: r.hide_name ? '' : r.city, at: r.booked_at })),
@@ -150,7 +158,8 @@ function offerState() {
 }
 
 // The amount is fixed here, on the server. The browser never sends a price.
-async function createOrder(booking, kind) {
+async function createOrder(booking, kind, gateway) {
+  if (gateway === 'phonepe' ? GATEWAYS.includes('phonepe') : !GATEWAYS.includes('razorpay')) return phonepeOrder(booking, kind);
   const amount = withGst(PRICE[kind]);
   const r = await fetch(`${RZP_API}/v1/orders`, {
     method: 'POST', signal: AbortSignal.timeout(15000),
@@ -188,6 +197,42 @@ function settle(orderId, paymentId, paidPaise) {
 }
 
 const str = v => (typeof v === 'string' ? v.slice(0, 200) : '');
+
+// What the customer is shown once a payment is confirmed, whichever gateway took it.
+const receipt = ({ booking, kind }) => ({ ok: true, kind, ref: booking.ref, status: booking.status, slot_no: booking.slot_no,
+  batch: batchOf(booking.slot_no - 1).number, first_name: booking.name.split(' ')[0] });
+
+// PhonePe: a short-lived token, an order that sends the customer to PhonePe's page, and a status check that is the only thing we trust.
+let ppToken = { value: '', until: 0 };
+async function phonepe(pathname, init = {}) {
+  if (Date.now() > ppToken.until) {
+    const r = await fetch(PP.auth, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: PP_ID, client_version: PP_VERSION, client_secret: PP_SECRET, grant_type: 'client_credentials' }) });
+    if (!r.ok) throw new Error(`phonepe sign-in refused: ${r.status} ${(await r.text()).slice(0, 200)}`);
+    const t = await r.json();
+    ppToken = { value: t.access_token, until: Math.min((t.expires_at || 0) * 1000, Date.now() + 3600000) - 60000 };
+  }
+  const r = await fetch(PP.pg + pathname, { ...init, signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json', Authorization: `O-Bearer ${ppToken.value}` } });
+  if (r.status === 401) ppToken.until = 0;                                     // sign in afresh next time
+  if (!r.ok) throw new Error(`phonepe ${pathname} answered ${r.status} ${(await r.text()).slice(0, 200)}`);
+  return r.json();
+}
+async function phonepeOrder(booking, kind) {
+  const amount = withGst(PRICE[kind]), id = `${booking.ref}-${kind === 'booking' ? 'B' : 'F'}-${crypto.randomBytes(6).toString('hex')}`;
+  const made = await phonepe('/checkout/v2/pay', { method: 'POST', body: JSON.stringify({ merchantOrderId: id, amount, expireAfter: 1800, metaInfo: { udf1: booking.ref, udf2: kind },
+    paymentFlow: { type: 'PG_CHECKOUT', message: kind === 'booking' ? 'Marvice website offer: slot booking' : 'Marvice website offer: balance', merchantUrls: { redirectUrl: `${PUBLIC_URL}/paid?o=${id}` } } }) })
+    .catch(e => { console.error(`phonepe order failed for ${booking.ref}: ${e.message}`); throw fail(502, 'PhonePe did not accept the request. Please try again, or choose the other payment option.'); });
+  if (!made.redirectUrl) { console.error(`phonepe gave no payment page for ${booking.ref}`); throw fail(502, 'PhonePe did not accept the request. Please try again.'); }
+  q.payInsert.run(booking.id, kind, id, amount);
+  return { redirect: made.redirectUrl };
+}
+// Asks PhonePe what happened to one of our orders and books it if the money arrived.
+async function phonepeCheck(pay) {
+  const st = await phonepe(`/checkout/v2/order/${pay.order_id}/status?details=false`);
+  if (st.state !== 'COMPLETED') return { state: st.state === 'FAILED' ? 'FAILED' : 'PENDING' };
+  const out = settle(pay.order_id, str(st.paymentDetails?.at(-1)?.transactionId) || str(st.orderId) || 'phonepe', Number(st.amount));
+  return out ? { state: 'COMPLETED', out } : { state: 'PENDING' };
+}
 const sameOrigin = req => !req.headers.origin || new URL(req.headers.origin).host === req.headers.host;
 
 async function route(req, res) {
@@ -200,7 +245,7 @@ async function route(req, res) {
     if (Date.now() >= ENDS_AT.getTime()) return json(res, 410, { ok: false, errors: { form: 'This offer has closed.' } });
     if (!PAY_ON) return json(res, 503, { ok: false, errors: { form: 'Online payment is not switched on yet. Please book on WhatsApp.' } });
     if (limited(req, 'book', 20)) return json(res, 429, BUSY);
-    const v = validateBooking(await readJson(req));
+    const input = await readJson(req), v = validateBooking(input);
     if (v.bot) return json(res, 200, { ok: true });                             // tell bots nothing
     if (!v.ok) return json(res, 422, { ok: false, errors: v.errors });
     const b = v.value, existing = q.byPhone.get(b.phone);
@@ -208,7 +253,7 @@ async function route(req, res) {
       return json(res, 409, { ok: false, errors: { phone: 'This number already has a booking. Message us on WhatsApp if you need help.' } });
     if (existing) q.update.run(b.name, b.business, b.email, b.city, b.gstin, b.hide_name, existing.id);
     else q.insert.run(newRef(), b.name, b.business, b.phone, b.email, b.city, b.gstin, b.hide_name);
-    return json(res, 201, { ok: true, ...(await createOrder(q.byPhone.get(b.phone), 'booking')) });
+    return json(res, 201, { ok: true, ...(await createOrder(q.byPhone.get(b.phone), 'booking', input.gateway)) });
   }
 
   if (p === '/api/payments/verify' && req.method === 'POST') {
@@ -218,9 +263,29 @@ async function route(req, res) {
       return json(res, 400, { ok: false, errors: { form: 'We could not confirm this payment. If money left your account, message us on WhatsApp.' } });
     const out = settle(orderId, paymentId);
     if (!out) return json(res, 404, { ok: false, errors: { form: 'We could not find this order.' } });
-    const { booking } = out;
-    return json(res, 200, { ok: true, kind: out.kind, ref: booking.ref, status: booking.status, slot_no: booking.slot_no,
-      batch: batchOf(booking.slot_no - 1).number, first_name: booking.name.split(' ')[0] });
+    return json(res, 200, receipt(out));
+  }
+
+  // The page PhonePe sends the customer back to asks here whether the payment went through.
+  const pm = /^\/api\/payments\/phonepe\/(MV-[A-Za-z0-9-]{12,60})$/.exec(p);
+  if (pm && req.method === 'GET') {
+    if (limited(req, 'ppstatus', 60)) return json(res, 429, BUSY);
+    const pay = q.payByOrder.get(pm[1]);
+    if (!pay) return json(res, 404, { ok: false, errors: { form: 'We could not find this payment.' } });
+    const booking = q.byId.get(pay.booking_id), back = pay.kind === 'balance' ? `/pay/${booking.ref}` : '/';
+    if (pay.status === 'paid') return json(res, 200, { state: 'COMPLETED', ...receipt({ booking, kind: pay.kind }) });
+    const got = await phonepeCheck(pay).catch(e => { console.error(`phonepe status failed for ${pay.order_id}: ${e.message}`); return { state: 'PENDING' }; });
+    return json(res, 200, got.out ? { state: 'COMPLETED', ...receipt(got.out) } : { ok: true, state: got.state, kind: pay.kind, back });
+  }
+
+  if (p === '/api/phonepe/webhook' && req.method === 'POST') {
+    if (!PP_HOOK_USER || !PP_HOOK_PASSWORD) return json(res, 503, { ok: false });
+    const want = crypto.createHash('sha256').update(`${PP_HOOK_USER}:${PP_HOOK_PASSWORD}`).digest('hex');
+    if (!same(str(req.headers.authorization).replace(/^SHA256\s+/i, '').toLowerCase(), want)) return json(res, 401, { ok: false });
+    let evt; try { evt = JSON.parse(await readRaw(req, 256 * 1024)); } catch { return json(res, 400, { ok: false }); }
+    const pay = evt?.event === 'checkout.order.completed' ? q.payByOrder.get(str(evt?.payload?.merchantOrderId)) : null;
+    if (pay && pay.status !== 'paid') await phonepeCheck(pay).catch(e => console.error(`phonepe webhook check failed for ${pay.order_id}: ${e.message}`));   // the message is a hint; PhonePe's own status is the proof
+    return json(res, 200, { ok: true });
   }
 
   if (p === '/api/razorpay/webhook' && req.method === 'POST') {
@@ -242,12 +307,12 @@ async function route(req, res) {
     const due = booking.status === 'booked' || booking.status === 'delivered';
     if (!bm[2] && req.method === 'GET')
       return json(res, 200, { ok: true, ref: booking.ref, first_name: booking.name.split(' ')[0], business: booking.business, status: booking.status,
-        slot_no: booking.slot_no, due, payments_on: PAY_ON, balance: amounts('balance') });
+        slot_no: booking.slot_no, due, payments_on: PAY_ON, gateways: GATEWAYS, balance: amounts('balance') });
     if (bm[2] && req.method === 'POST') {
       if (!sameOrigin(req)) return json(res, 403, { ok: false });
       if (!PAY_ON) return json(res, 503, { ok: false, errors: { form: 'Online payment is not switched on yet. Please message us on WhatsApp.' } });
       if (!due) return json(res, 409, { ok: false, errors: { form: booking.status === 'completed' ? 'This booking is already paid in full.' : 'There is nothing to pay on this booking.' } });
-      return json(res, 201, { ok: true, ...(await createOrder(booking, 'balance')) });
+      return json(res, 201, { ok: true, ...(await createOrder(booking, 'balance', (await readJson(req)).gateway)) });
     }
     return json(res, 405, { ok: false });
   }
@@ -286,4 +351,4 @@ http.createServer((req, res) => {
     if (!ours || e.code >= 500) console.error(e);
     if (!res.headersSent) json(res, ours ? e.code : 500, { ok: false, errors: { form: ours ? e.message : 'Something went wrong. Please try again.' } });
   });
-}).listen(PORT, () => console.log(`offer site on :${PORT}, data in ${DATA_DIR}, payments ${PAY_ON ? 'ON' : 'OFF (no Razorpay keys)'}, webhook ${WEBHOOK_SECRET ? 'ON' : 'OFF'}, staff page ${ADMIN_PASSWORD ? 'enabled' : 'DISABLED (no ADMIN_PASSWORD)'}, offer ends ${ENDS_AT.toISOString()}`));
+}).listen(PORT, () => console.log(`offer site on :${PORT}, data in ${DATA_DIR}, payments ${PAY_ON ? GATEWAYS.join(' + ') : 'OFF (no gateway keys)'}, razorpay webhook ${WEBHOOK_SECRET ? 'ON' : 'OFF'}, phonepe webhook ${PP_HOOK_USER && PP_HOOK_PASSWORD ? 'ON' : 'OFF'}, staff page ${ADMIN_PASSWORD ? 'enabled' : 'DISABLED (no ADMIN_PASSWORD)'}, offer ends ${ENDS_AT.toISOString()}`));

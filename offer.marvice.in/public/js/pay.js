@@ -39,4 +39,12 @@ export async function checkout({ order, prefill }, description) {
   });
 }
 
+// Shows the gateway choice only when there is one to make, and names the gateways honestly in the page copy.
+const NAMES = { razorpay: 'Razorpay', phonepe: 'PhonePe' };
+export function showGateways(gateways = []) {
+  document.querySelectorAll('[data-gateways]').forEach(f => f.hidden = gateways.length < 2);
+  if (gateways.length) document.querySelectorAll('[data-gateway-names]').forEach(e => e.textContent = gateways.map(g => NAMES[g]).join(' or '));
+}
+export const chosenGateway = () => document.querySelector('[data-gateways]:not([hidden]) input:checked')?.value;
+
 export const UNCONFIRMED = 'Your payment went through, but this page could not confirm it. Your slot is safe. Please message us on WhatsApp with your phone number and we will confirm it.';

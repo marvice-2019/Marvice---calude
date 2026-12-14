@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your payment | Marvice</title>
+<meta name="theme-color" content="#1f1410">
+<link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<!--tracking-->
+</head>
+<body class="plain">
+<header class="bar">
+  <a class="brand" href="/" aria-label="Marvice offer page">
+    <img src="/assets/mark-light.svg" width="34" height="34" alt="">
+    <span class="brand__name">Marvice</span>
+  </a>
+</header>
+<main class="plain__card">
+  <p class="eyebrow">Website + SEO offer</p>
+  <h1 id="title">Confirming your payment…</h1>
+  <p id="intro" role="status">This takes a few seconds. Please keep this page open.</p>
+
+  <div class="box done" id="done" hidden tabindex="-1">
+    <p class="done__tick" aria-hidden="true">✓</p>
+    <h2 id="doneLine"></h2>
+    <p id="doneDetail"></p>
+    <p class="done__ref">Booking reference <b id="doneRef"></b></p>
+    <a class="btn btn--gold btn--block btn--lg" id="doneWa" target="_blank" rel="noopener">Send your content on WhatsApp</a>
+    <p class="fine">Our team will also message you on WhatsApp within working hours.</p>
+  </div>
+
+  <p id="again" hidden><a class="btn btn--ink" id="back" href="/">Try again</a></p>
+  <p style="margin-top:24px">Need help? <a id="help" target="_blank" rel="noopener">Message us on WhatsApp</a> or call <a href="tel:+918056291930">+91 80562 91930</a>.</p>
+</main>
+<script src="/js/paid.js" type="module"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 // Balance page: shows what is due on one booking and takes the payment.
-import { wa, inr, post, checkout, UNCONFIRMED } from './pay.js';
+import { wa, inr, post, checkout, showGateways, chosenGateway, UNCONFIRMED } from './pay.js';
 
 const $ = id => document.getElementById(id);
 const ref = location.pathname.split('/').pop();
@@ -17,21 +17,23 @@ async function load() {
   $('intro').textContent = `Booking ${b.ref} for ${b.business}. This is the second and final payment.`;
   $('base').textContent = inr(b.balance.base); $('gst').textContent = inr(b.balance.gst); $('total').textContent = inr(b.balance.total);
   $('go').textContent = `Pay ${inr(b.balance.total)} securely`;
+  showGateways(b.gateways);
   $('due').hidden = false;
 }
 
 $('go').addEventListener('click', async () => {
-  const go = $('go'), label = go.textContent, msg = $('msg');
+  const go = $('go'), label = go.textContent, msg = $('msg'); let leaving = false;
   go.disabled = true; go.textContent = 'Opening secure payment…'; msg.textContent = '';
   try {
-    const out = await post(`/api/bookings/${ref}/balance`, {});
+    const out = await post(`/api/bookings/${ref}/balance`, { gateway: chosenGateway() });
     if (!out.ok) return void (msg.textContent = out.errors?.form || 'Something went wrong. Please try again.');
+    if (out.redirect) { leaving = true; go.textContent = 'Taking you to PhonePe…'; return void (location.href = out.redirect); }
     const paid = await checkout(out, 'Website + SEO offer: balance payment');
     if (!paid.paid) return void (msg.textContent = 'Payment was not completed. You can try again.');
     if (!paid.ok) return void (msg.textContent = paid.errors?.form || UNCONFIRMED);
     paidView();
   } catch { msg.textContent = 'We could not reach the server. Check your connection and try again.'; }
-  finally { go.disabled = false; go.textContent = label; }
+  finally { if (!leaving) { go.disabled = false; go.textContent = label; } }
 });
 
 load();

@@ -14,7 +14,9 @@ const SECRET = 'test_key_secret', WH = 'test_webhook_secret';
 const sign = (text, secret) => crypto.createHmac('sha256', secret).update(text).digest('hex');
 const listen = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.address().port)));
 
-let gateway, app, base, dir, orders = [];
+let gateway, phonepe, ppBase, app, base, dir, orders = [];
+const pp = { orders: new Map(), signIns: 0 };       // the stand-in PhonePe: what we asked it to collect, and what it says happened
+const PP_ENV = () => ({ PHONEPE_CLIENT_ID: 'pp_client', PHONEPE_CLIENT_SECRET: 'pp_secret', PHONEPE_API_BASE: ppBase, PHONEPE_WEBHOOK_USER: 'hookuser', PHONEPE_WEBHOOK_PASSWORD: 'hookpass', PUBLIC_URL: 'https://offer.test' });
 
 async function start(extraEnv = {}) {
   const probe = http.createServer(), port = await listen(probe);          // ask the OS for a free port, then hand it over
@@ -47,9 +49,20 @@ before(async () => {
     });
   });
   const gwPort = await listen(gateway);
-  ({ child: app, base } = await start({ RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: SECRET, RAZORPAY_WEBHOOK_SECRET: WH, RAZORPAY_API_BASE: `http://127.0.0.1:${gwPort}`, ADMIN_PASSWORD: 'staffpw', OFFER_ENDS_AT: '2099-01-01T00:00:00Z' }));
+  phonepe = http.createServer((req, res) => {
+    let raw = ''; req.on('data', c => raw += c); req.on('end', () => {
+      const reply = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+      if (req.url === '/v1/oauth/token') { pp.signIns++; pp.form = raw; return reply(200, { access_token: 'tok', token_type: 'O-Bearer', expires_at: Math.floor(Date.now() / 1000) + 3600 }); }
+      if (req.headers.authorization !== 'O-Bearer tok') return reply(401, {});
+      if (req.url === '/checkout/v2/pay') { const o = JSON.parse(raw); pp.orders.set(o.merchantOrderId, { ...o, state: 'PENDING', paid: o.amount }); return reply(200, { orderId: 'OMO1', state: 'PENDING', redirectUrl: `https://phonepe.test/pay/${o.merchantOrderId}` }); }
+      const o = pp.orders.get(/^\/checkout\/v2\/order\/([^/]+)\/status/.exec(req.url)?.[1]);
+      return o ? reply(200, { orderId: 'OMO1', state: o.state, amount: o.paid, paymentDetails: [{ transactionId: 'T1', state: o.state }] }) : reply(404, {});
+    });
+  });
+  ppBase = `http://127.0.0.1:${await listen(phonepe)}`;
+  ({ child: app, base } = await start({ RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: SECRET, RAZORPAY_WEBHOOK_SECRET: WH, RAZORPAY_API_BASE: `http://127.0.0.1:${gwPort}`, ADMIN_PASSWORD: 'staffpw', OFFER_ENDS_AT: '2099-01-01T00:00:00Z', ...PP_ENV() }));
 });
-after(() => { app?.kill(); gateway?.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => { app?.kill(); gateway?.close(); phonepe?.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
 test('a new offer shows batch 1 with 20 slots and nobody booked', async () => {
   const { status, body } = await call('GET', '/api/offer');
@@ -161,6 +174,72 @@ test('the 21st booking opens batch 2, and a refund frees the count', async () =>
   assert.equal((await call('GET', '/api/offer')).body.booked, 20);
 });
 
+const ppOrder = redirect => redirect.split('/').pop();
+const ppBook = n => call('POST', '/api/bookings', { ...person(n), gateway: 'phonepe' }, { 'X-Forwarded-For': `10.0.1.${n}` });
+
+test('PhonePe: the server sets the amount, and only PhonePe saying COMPLETED for that amount books the slot, once', async () => {
+  assert.deepEqual((await call('GET', '/api/offer')).body.gateways, ['razorpay', 'phonepe']);
+  const before = (await call('GET', '/api/offer')).body.booked, rzp = orders.length;
+  const created = await ppBook(101);
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  assert.equal(created.body.order, undefined); assert.equal(orders.length, rzp, 'no Razorpay order is made');
+  const id = ppOrder(created.body.redirect), sent = pp.orders.get(id);
+  assert.match(id, /^MV-[A-Z0-9]{8}-B-[0-9a-f]{12}$/);
+  assert.equal(sent.amount, 117882); assert.equal(sent.paymentFlow.type, 'PG_CHECKOUT');
+  assert.equal(sent.paymentFlow.merchantUrls.redirectUrl, `https://offer.test/paid?o=${id}`);
+  assert.match(pp.form, /client_id=pp_client&client_version=1&client_secret=pp_secret&grant_type=client_credentials/);
+
+  const status = () => call('GET', `/api/payments/phonepe/${id}`);
+  assert.equal((await status()).body.state, 'PENDING');
+  sent.state = 'FAILED';
+  const failed = (await status()).body; assert.equal(failed.state, 'FAILED'); assert.equal(failed.back, '/');
+  sent.state = 'COMPLETED'; sent.paid = 100;                                   // PhonePe says paid, but for the wrong amount
+  assert.equal((await status()).body.state, 'PENDING');
+  assert.equal((await call('GET', '/api/offer')).body.booked, before);
+  sent.paid = 117882;
+  const done = (await status()).body;
+  assert.equal(done.state, 'COMPLETED'); assert.equal(done.kind, 'booking'); assert.equal(done.first_name, 'Ravi'); assert.ok(done.slot_no > 0);
+  assert.equal((await status()).body.slot_no, done.slot_no);
+  assert.equal((await call('GET', '/api/offer')).body.booked, before + 1);
+  assert.equal(pp.signIns, 1, 'the sign-in token is reused');
+  assert.equal((await call('GET', '/api/payments/phonepe/MV-AAAAAAAA-B-000000000000')).status, 404);
+
+  const bal = await call('POST', `/api/bookings/${done.ref}/balance`, { gateway: 'phonepe' });
+  assert.equal(bal.status, 201); const bid = ppOrder(bal.body.redirect);
+  assert.match(bid, /-F-/); assert.equal(pp.orders.get(bid).amount, 354000);
+  assert.equal((await call('GET', `/api/payments/phonepe/${bid}`)).body.back, `/pay/${done.ref}`);
+  pp.orders.get(bid).state = 'COMPLETED';
+  const paid = (await call('GET', `/api/payments/phonepe/${bid}`)).body;
+  assert.equal(paid.kind, 'balance'); assert.equal(paid.status, 'completed');
+});
+
+test('PhonePe webhook: needs the right credentials, and still checks with PhonePe before booking', async () => {
+  const before = (await call('GET', '/api/offer')).body.booked;
+  const id = ppOrder((await ppBook(102)).body.redirect);
+  const evt = { event: 'checkout.order.completed', payload: { merchantOrderId: id, state: 'COMPLETED', amount: 117882 } };
+  const good = crypto.createHash('sha256').update('hookuser:hookpass').digest('hex');
+  assert.equal((await call('POST', '/api/phonepe/webhook', evt, { Authorization: 'nope' })).status, 401);
+  assert.equal((await call('POST', '/api/phonepe/webhook', evt)).status, 401);
+  assert.equal((await call('POST', '/api/phonepe/webhook', evt, { Authorization: good })).status, 200);
+  assert.equal((await call('GET', '/api/offer')).body.booked, before, 'a message alone books nothing while PhonePe says pending');
+  pp.orders.get(id).state = 'COMPLETED';
+  assert.equal((await call('POST', '/api/phonepe/webhook', evt, { Authorization: `SHA256 ${good.toUpperCase()}` })).status, 200);
+  assert.equal((await call('GET', '/api/offer')).body.booked, before + 1);
+});
+
+test('with only PhonePe keys, booking goes to PhonePe without being asked', async () => {
+  const d2 = fs.mkdtempSync(path.join(os.tmpdir(), 'offer-test-')), saved = { dir, base };
+  try {
+    dir = d2;
+    const only = await start({ ...PP_ENV(), OFFER_ENDS_AT: '2099-01-01T00:00:00Z' });
+    base = only.base;
+    assert.deepEqual((await call('GET', '/api/offer')).body.gateways, ['phonepe']);
+    const out = await call('POST', '/api/bookings', person(1));
+    assert.equal(out.status, 201); assert.match(out.body.redirect, /^https:\/\/phonepe\.test\/pay\/MV-/);
+    only.child.kill();
+  } finally { ({ dir, base } = saved); fs.rmSync(d2, { recursive: true, force: true }); }
+});
+
 test('one connection cannot flood the booking form', async () => {
   const from = { 'X-Forwarded-For': '10.9.9.9' }, codes = [];
   for (let i = 0; i < 22; i++) codes.push((await call('POST', '/api/bookings', { name: 'x' }, from)).status);
@@ -169,7 +248,7 @@ test('one connection cannot flood the booking form', async () => {
 });
 
 test('pages and files: public pages load, private paths do not', async () => {
-  for (const p of ['/', '/terms', '/pay/MV-ABCDEFGH', '/css/site.css', '/js/main.js', '/assets/mark.svg', '/healthz']) assert.equal((await fetch(base + p)).status, 200, p);
+  for (const p of ['/', '/terms', '/paid', '/pay/MV-ABCDEFGH', '/css/site.css', '/js/main.js', '/assets/mark.svg', '/healthz']) assert.equal((await fetch(base + p)).status, 200, p);
   for (const p of ['/server/server.js', '/package.json', '/assets/../../server/server.js', '/pay/nope', '/data/offer.db', '/css/..%2fadmin.html', '/css/..%2f..%2fpackage.json']) assert.equal((await fetch(base + p)).status, 404, p);
   assert.equal((await fetch(base + '/admin')).status, 401);
   assert.equal((await fetch(base + '/')).headers.get('x-content-type-options'), 'nosniff');

@@ -28,9 +28,14 @@
       <div><dt>GST 18%</dt><dd id="gst"></dd></div>
       <div class="bill__total"><dt>Pay now</dt><dd id="total"></dd></div>
     </dl>
+    <fieldset class="gate" data-gateways hidden>
+      <legend>Pay with</legend>
+      <label><input type="radio" name="gateway" value="razorpay" checked><span><b>Razorpay</b>UPI, cards, net banking</span></label>
+      <label><input type="radio" name="gateway" value="phonepe"><span><b>PhonePe</b>UPI, cards, net banking</span></label>
+    </fieldset>
     <p class="msg" id="msg" role="alert"></p>
     <button class="btn btn--gold btn--block btn--lg" type="button" id="go">Pay securely</button>
-    <p class="fine">Payment is processed by Razorpay. You get a receipt by email and a GST invoice from Marvice Media Private Limited.</p>
+    <p class="fine">Payment is processed by <span data-gateway-names>Razorpay</span>. You get a receipt by email and a GST invoice from Marvice Media Private Limited.</p>
   </div>
 
   <div class="box done" id="done" hidden tabindex="-1">
