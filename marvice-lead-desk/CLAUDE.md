@@ -86,6 +86,7 @@ These rules apply to every session in this folder. The repository-root `CLAUDE.m
 | Demo replies are stored as untrusted text against the linked prospect | `src/lib/responses.ts` | manual check on `/demo/buco` |
 | BuCo. is a historical fixture with no email or phone; the Ad Library hit and the missing preorder route are Not verified | `db/prospects/buco.json` | `tests/db.test.ts`, `tests/queue.test.ts` |
 | Demo orders are priced from the menu table, payment is simulated, only one BuCo. price is marked real | `src/lib/shop.ts`, `db/migrations/004_shop.sql` | `tests/shop.test.ts` |
+| The table-ordering walkthrough keeps its sample order in the browser only: no database, server action or network call, and no prices | `src/lib/walkthrough.ts`, `src/app/demo/buco/walkthrough/` | `tests/walkthrough.test.ts`, `scripts/buco-walkthrough-pack.mjs` |
 | Uploaded menu photos must be plain image names | `src/lib/shop-photos.ts` | `tests/shop.test.ts` |
 | No unauthenticated remote access; only the concept site is public | `src/lib/access.ts`, `src/proxy.ts` | `tests/access.test.ts` |
 | Fixtures are fictional; env example holds no values | `db/seeds/demo.json`, `.env.example` | `tests/db.test.ts` |
