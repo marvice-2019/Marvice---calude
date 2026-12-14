@@ -221,6 +221,20 @@ details a { color: var(--red); font-weight: 600; }
 @media (min-width: 760px) { .foot__in { grid-template-columns: 1.4fr 1fr 1fr; } }
 
 /* Phone booking dock */
+.reviews { background: var(--cream); }
+.reviews__score { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 14px; color: var(--muted); }
+.reviews__score b { font: 700 2.4rem/1 var(--display); color: var(--ink); }
+.stars { color: #e0a100; letter-spacing: .08em; font-size: 1.1rem; white-space: nowrap; }
+.reviews__list { list-style: none; padding: 0; margin: 30px 0 0; display: grid; gap: 16px; }
+.reviews__list figure { height: 100%; margin: 0; display: flex; flex-direction: column; gap: 12px; padding: 22px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
+.reviews__list blockquote { margin: 0; flex: 1; font-size: .98rem; }
+.reviews__list figcaption { display: flex; align-items: center; gap: 12px; }
+.reviews__list .av { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--espresso-2); color: var(--gold-hi); font: 600 1.05rem/1 var(--display); }
+.reviews__list b { display: block; }
+.reviews__list small { color: var(--muted); font-size: .82rem; }
+.reviews__more { margin-top: 22px; display: grid; gap: 6px; }
+.reviews__more span { font-size: .8rem; color: var(--muted); }
+@media (min-width: 720px) { .reviews__list { grid-template-columns: 1fr 1fr; } }
 /* Phones get an app-style layout: a tab bar with a raised Book button, a countdown in the header, swipeable work cards. */
 .tabs { display: none; }
 @media (max-width: 719px) {
@@ -247,6 +261,9 @@ details a { color: var(--red); font-weight: 600; }
   .work__grid::-webkit-scrollbar { display: none; }
   .work__grid li { flex: 0 0 84%; scroll-snap-align: start; }
   .work__more { margin-top: 12px; }
+  .reviews__list { display: flex; gap: 14px; margin-inline: calc(var(--pad) * -1); padding: 4px var(--pad) 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: none; }
+  .reviews__list::-webkit-scrollbar { display: none; }
+  .reviews__list li { flex: 0 0 86%; scroll-snap-align: start; }
   .sheet { min-height: 88dvh; padding-top: 30px; }
   .sheet::before { content: ''; position: absolute; top: 9px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: #cdbda2; }
 }
