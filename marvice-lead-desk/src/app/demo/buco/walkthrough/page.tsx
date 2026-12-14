@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "@fontsource-variable/fraunces/opsz.css";
 import "@fontsource-variable/fraunces/opsz-italic.css";
 import "@fontsource-variable/hanken-grotesk";
@@ -71,6 +72,16 @@ export default async function WalkthroughPage({ searchParams }: { searchParams: 
           <div className={s.later}>
             <h3>Not in this demo. Options to scope later</h3>
             <ul>{LATER.map((item) => <li key={item}>{item}</li>)}</ul>
+          </div>
+          <div className={s.more}>
+            <h3>The rest of the product</h3>
+            <p>Table ordering is one part. The pack covers the website, online ordering and the outlet dashboard as well.</p>
+            <nav>
+              <a href="/demo/buco/BuCo-direct-ordering-product-pack.pdf" download>Download the product pack (PDF)</a>
+              <Link href="/demo/buco">Concept website</Link>
+              <Link href="/demo/buco/order">Online ordering demo</Link>
+              <Link href="/demo/buco/manage">Outlet dashboard demo</Link>
+            </nav>
           </div>
         </section>
       </main>

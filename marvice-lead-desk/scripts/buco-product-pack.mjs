@@ -98,7 +98,7 @@ ${page("", "", `
   <p class="tag"><span class="pill">Product pack · Concept demo · Sample data only</span></p>
   <h1 style="margin-top:9mm">BuCo. direct<br>ordering</h1>
   <p class="lede">One system for BuCo.'s own orders: a website guests order from, QR ordering at the table, and one dashboard for the outlet team.</p>
-  <dl><dt>Prepared for</dt><dd>Austin Sabu and the BuCo. team</dd><dt>Prepared by</dt><dd>Marvice Media Private Limited</dd><dt>Date</dt><dd>14 December 2026</dd><dt>Contact</dt><dd>Yuvaraj GS · Yuvarajgs@marvice.in · +91 78456 67204</dd><dt>Live demo</dt><dd>buco.marvice.tech</dd></dl>`,
+  <dl><dt>Prepared for</dt><dd>The BuCo. team</dd><dt>Prepared by</dt><dd>Marvice Media Private Limited</dd><dt>Date</dt><dd>14 December 2026</dd><dt>Contact</dt><dd>Yuvaraj GS · Yuvarajgs@marvice.in · +91 78456 67204</dd><dt>Live demo</dt><dd>buco.marvice.tech</dd></dl>`,
   "Concept by Marvice Media. Not BuCo.'s official material.", "cover")}
 ${page("Overview", "Four parts, one system", `
   <p class="lede">Everything below already runs in the demo you opened. Each part can go live on its own or together.</p>
