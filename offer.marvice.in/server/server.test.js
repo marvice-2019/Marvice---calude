@@ -115,6 +115,7 @@ test('webhook alone books the slot when the visitor closes the page early, and r
   const offer = (await call('GET', '/api/offer')).body;
   assert.equal(offer.booked, 2);
   assert.equal(offer.recent[0].name, '', 'a hidden name is never sent');
+  assert.equal(offer.recent[0].city, '', 'nor is their city');
 });
 
 test('an abandoned attempt holds no slot and can be retried with the same phone', async () => {
@@ -169,7 +170,7 @@ test('one connection cannot flood the booking form', async () => {
 
 test('pages and files: public pages load, private paths do not', async () => {
   for (const p of ['/', '/terms', '/pay/MV-ABCDEFGH', '/css/site.css', '/js/main.js', '/assets/mark.svg', '/healthz']) assert.equal((await fetch(base + p)).status, 200, p);
-  for (const p of ['/server/server.js', '/package.json', '/assets/../../server/server.js', '/pay/nope', '/data/offer.db']) assert.equal((await fetch(base + p)).status, 404, p);
+  for (const p of ['/server/server.js', '/package.json', '/assets/../../server/server.js', '/pay/nope', '/data/offer.db', '/css/..%2fadmin.html', '/css/..%2f..%2fpackage.json']) assert.equal((await fetch(base + p)).status, 404, p);
   assert.equal((await fetch(base + '/admin')).status, 401);
   assert.equal((await fetch(base + '/')).headers.get('x-content-type-options'), 'nosniff');
 });

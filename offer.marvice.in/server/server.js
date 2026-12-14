@@ -54,7 +54,7 @@ const q = {
   byRef: db.prepare('SELECT * FROM bookings WHERE ref=?'),
   byId: db.prepare('SELECT * FROM bookings WHERE id=?'),
   insert: db.prepare('INSERT INTO bookings (ref, name, business, phone, email, city, gstin, hide_name) VALUES (?,?,?,?,?,?,?,?)'),
-  update: db.prepare('UPDATE bookings SET name=?, business=?, email=?, city=?, gstin=?, hide_name=? WHERE id=?'),
+  update: db.prepare('UPDATE bookings SET name=?, business=?, email=?, city=?, gstin=?, hide_name=MAX(hide_name, ?) WHERE id=?'),
   confirm: db.prepare(`UPDATE bookings SET status='booked', booked_at=${NOW}, slot_no=(SELECT COALESCE(MAX(slot_no),0)+1 FROM bookings) WHERE id=? AND status='pending'`),
   complete: db.prepare("UPDATE bookings SET status='completed' WHERE id=? AND status IN ('booked','delivered')"),
   setStatus: db.prepare("UPDATE bookings SET status=? WHERE id=? AND status<>'pending'"),
@@ -80,7 +80,7 @@ function sendFile(req, res, file, cache) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
     res.writeHead(200, { ...HEADERS, 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': cache, 'Content-Length': st.size });
-    req.method === 'HEAD' ? res.end() : fs.createReadStream(file).pipe(res);
+    req.method === 'HEAD' ? res.end() : fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
   });
 }
 
@@ -145,7 +145,7 @@ function offerState() {
     open: Date.now() < ENDS_AT.getTime(), ends_at: ENDS_AT.toISOString(), payments_on: PAY_ON,
     price: { booking: amounts('booking'), balance: amounts('balance') },
     booked, batch: batchOf(booked),
-    recent: q.recent.all().map(r => ({ name: publicName(r.name, r.hide_name), city: r.city, at: r.booked_at })),
+    recent: q.recent.all().map(r => ({ name: publicName(r.name, r.hide_name), city: r.hide_name ? '' : r.city, at: r.booked_at })),
   };
 }
 
@@ -272,8 +272,9 @@ async function route(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', { 'Content-Type': 'text/plain' });
   if (PAGES[p]) return sendPage(res, PAGES[p]);
   if (/^\/pay\/MV-[A-Z2-9]{8}$/.test(p)) return sendPage(res, PAGES.pay);
-  if (PUBLIC.some(dir => p.startsWith(dir))) {
-    const file = path.join(PUB, path.normalize(p));
+  const clean = path.posix.normalize(p);                                       // folders are checked after ".." is resolved
+  if (!clean.includes('\\') && PUBLIC.some(dir => clean.startsWith(dir))) {
+    const file = path.join(PUB, clean);
     if (file.startsWith(PUB + path.sep)) return sendFile(req, res, file, p.startsWith('/assets/') ? 'public, max-age=2592000' : 'no-cache');
   }
   send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
