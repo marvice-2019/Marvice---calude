@@ -154,6 +154,15 @@ h1 em, .last h2 em { white-space: nowrap; font-style: italic; font-weight: 500; 
 .ticks li::before { content: ''; position: absolute; left: 2px; top: 13px; width: 14px; height: 8px; border-left: 2.5px solid var(--red); border-bottom: 2.5px solid var(--red); transform: rotate(-45deg); }
 .dashes li { color: var(--muted); }
 .dashes li::before { content: ''; position: absolute; left: 2px; top: 19px; width: 13px; height: 2px; background: #a8957c; }
+.partner { display: grid; gap: 20px; margin-top: 14px; padding: 26px 24px; background: var(--paper); border: 1.5px dashed var(--gold); border-radius: 16px; scroll-margin-top: 90px; }
+.partner h3 { font: 600 1.35rem/1.25 var(--display); margin-bottom: 10px; }
+.partner p { color: var(--muted); }
+.partner .eyebrow { color: var(--red); }
+.partner__fine { font-size: .8rem; margin-top: 10px; }
+.partner__cta { display: grid; gap: 10px; align-content: center; }
+.btn--line { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+.dashes a, .faq a { color: var(--ink); font-weight: 600; }
+@media (min-width: 860px) { .partner { grid-template-columns: 1.6fr 1fr; gap: 40px; align-items: center; padding: 30px 32px; } }
 .lists__out .note { margin-top: 14px; font-style: italic; }
 @media (min-width: 760px) { .trio { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 900px) { .lists { grid-template-columns: 1.3fr 1fr; align-items: start; } .ticks { columns: 2; column-gap: 28px; } .ticks li { break-inside: avoid; } }

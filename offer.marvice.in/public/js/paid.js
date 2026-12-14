@@ -9,6 +9,7 @@ const say = (title, intro) => { $('title').textContent = title; $('intro').textC
 
 function paid(p) {
   const booking = p.kind === 'booking';
+  $('hostLine').hidden = !booking;                         // a balance payer already has a live site
   say(booking ? 'Your slot is booked.' : 'Paid in full. Thank you.', '');
   $('doneLine').textContent = booking ? `Thank you, ${p.first_name}.` : `Thank you, ${p.first_name}. Your website is yours.`;
   $('doneDetail').textContent = booking
