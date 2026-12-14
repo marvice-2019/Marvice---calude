@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pay your balance | Marvice</title>
+<meta name="theme-color" content="#1f1410">
+<link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<!--tracking-->
+</head>
+<body class="plain">
+<header class="bar">
+  <a class="brand" href="/" aria-label="Marvice offer page">
+    <img src="/assets/mark-light.svg" width="34" height="34" alt="">
+    <span class="brand__name">Marvice</span>
+  </a>
+</header>
+<main class="plain__card">
+  <p class="eyebrow">Website + SEO offer</p>
+  <h1 id="title">Your booking</h1>
+  <p id="intro">Loading your booking…</p>
+
+  <div class="box" id="due" hidden>
+    <dl class="bill">
+      <div><dt>Balance for your website</dt><dd id="base"></dd></div>
+      <div><dt>GST 18%</dt><dd id="gst"></dd></div>
+      <div class="bill__total"><dt>Pay now</dt><dd id="total"></dd></div>
+    </dl>
+    <p class="msg" id="msg" role="alert"></p>
+    <button class="btn btn--gold btn--block btn--lg" type="button" id="go">Pay securely</button>
+    <p class="fine">Payment is processed by Razorpay. You get a receipt by email and a GST invoice from Marvice Media Private Limited.</p>
+  </div>
+
+  <div class="box done" id="done" hidden tabindex="-1">
+    <p class="done__tick" aria-hidden="true">✓</p>
+    <h2>Paid in full. Thank you.</h2>
+    <p>Your website and all its logins are yours. We will send the handover details on WhatsApp.</p>
+  </div>
+
+  <p style="margin-top:24px">Need help? <a id="help" target="_blank" rel="noopener">Message us on WhatsApp</a> or call <a href="tel:+918056291930">+91 80562 91930</a>.</p>
+</main>
+<script src="/js/balance.js" type="module"></script>
+</body>
+</html>

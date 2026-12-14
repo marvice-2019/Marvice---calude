@@ -1,0 +1,30 @@
+# offer.marvice.in
+
+Landing page for the Website Development + SEO Christmas offer (Rs 3,999 + GST). Customers pay Rs 999 + GST online to book a slot and Rs 3,000 + GST after their site is live. Plain HTML/CSS/JS served by a dependency-free Node 22 server with SQLite in `DATA_DIR` and Razorpay Standard Checkout.
+
+Run locally: `PORT=4175 ADMIN_PASSWORD=dev npm start`, then open http://localhost:4175. Tests: `npm test` (the end-to-end test uses a stand-in for Razorpay, so it needs no keys).
+
+## Pages
+
+- `/` the offer. `/terms` offer terms and refunds. `/pay/<ref>` balance payment for one booking. `/admin` staff page (user `marvice`).
+- Slots are sold in batches of 20. When a batch fills, the next opens, and the page always shows the real count.
+
+## Environment
+
+| Variable | Needed | What it does |
+|---|---|---|
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | for payments | Razorpay API keys. Without them the page works and the buttons open WhatsApp instead. |
+| `RAZORPAY_WEBHOOK_SECRET` | strongly advised | Secret of the Razorpay webhook pointing at `https://offer.marvice.in/api/razorpay/webhook` (events `payment.captured`, `order.paid`). Books the slot even if the customer closes the page after paying. |
+| `ADMIN_PASSWORD` | yes | Opens `/admin`. `ADMIN_USER` defaults to `marvice`. |
+| `DATA_DIR` | yes in Docker | Where `offer.db` lives. `/data` in Docker: mount a persistent volume there. |
+| `OFFER_ENDS_AT` | no | Default `2026-12-31T23:59:59+05:30`. Bookings close after this; balance payments still work. |
+| `NOTIFY_WEBHOOK_URL` | no | Each paid booking and balance is POSTed here as JSON (for an n8n flow to WhatsApp, email or a sheet). |
+| `META_PIXEL_ID`, `GA4_ID` | no | Switch on the Meta Pixel and GA4 tags. Events: `InitiateCheckout`/`begin_checkout`, `Purchase`/`purchase`. |
+
+In the Razorpay dashboard keep payment capture on Automatic.
+
+## Day to day
+
+Open `/admin` to see every booking and what was paid. When a site is delivered press "Mark site delivered", then "WhatsApp the link" to send the customer their balance page. Refunds are sent from the Razorpay dashboard, then marked here with "Mark refunded".
+
+Back up `offer.db` from the volume. It holds customer names, phones and emails.

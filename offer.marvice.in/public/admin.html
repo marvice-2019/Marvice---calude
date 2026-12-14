@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Offer bookings | Marvice staff</title>
+<link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<style>
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #231813; background: #fdf8ee; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 16px 20px; background: #1f1410; color: #f6eddc; }
+  h1 { font-size: 18px; margin: 0 auto 0 0; }
+  .stat b { display: block; font-size: 22px; color: #efd9a8; }
+  button, select { font: inherit; padding: 6px 10px; border: 1px solid #cdbda2; border-radius: 8px; background: #fff; cursor: pointer; }
+  header button { background: #efd9a8; border: 0; font-weight: 700; }
+  .scroll { overflow-x: auto; padding: 16px 20px 40px; }
+  table { border-collapse: collapse; width: 100%; min-width: 1080px; background: #fff; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #e2d5be; vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #6b5a4e; background: #f6eddc; position: sticky; top: 0; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-weight: 700; font-size: 12px; background: #e2d5be; }
+  .pill.booked { background: #fbe3b0; } .pill.delivered { background: #cfe3f7; } .pill.completed { background: #cdebd6; } .pill.refunded { background: #f3c9c9; } .pill.pending { background: #eee; color: #777; }
+  .muted { color: #6b5a4e; font-size: 12px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+  a { color: #8f1d1d; }
+  #note { padding: 0 20px; color: #8f1d1d; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Website + SEO offer: bookings</h1>
+  <p class="stat"><b id="sBooked">0</b>slots booked</p>
+  <p class="stat"><b id="sBatch">1</b>current batch</p>
+  <p class="stat"><b id="sIn">₹0</b>collected, incl. GST</p>
+  <p class="stat"><b id="sDue">₹0</b>balance still due, incl. GST</p>
+  <label><input type="checkbox" id="showPending"> Show unpaid attempts</label>
+  <button type="button" id="csv">Download CSV</button>
+</header>
+<p id="note" role="alert"></p>
+<div class="scroll">
+  <table>
+    <thead><tr><th>Slot</th><th>Booked</th><th>Customer</th><th>Contact</th><th>GSTIN</th><th>Status</th><th>Paid</th><th>Next step</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+<script src="/js/admin.js" type="module"></script>
+</body>
+</html>
