@@ -8,6 +8,8 @@ let data = { bookings: [], offer: null };
 
 const paidTotal = b => b.payments.reduce((sum, p) => sum + p.amount_paise, 0);
 const payLink = b => `${location.origin}/pay/${b.ref}`;
+const REVIEW_LINK = 'https://search.google.com/local/writereview?placeid=ChIJIfiRY61nUjoRjVnMMNe802A';   // Chennai Google listing
+const reviewMsg = b => `Hi ${b.name.split(' ')[0]}, hope the new website is working well for ${b.business}. Could you spare one minute to leave us a short Google review about it? Even one line on how it turned out and how fast we delivered helps a lot: ${REVIEW_LINK} Thank you! Team Marvice`;
 const balanceMsg = b => `Hi ${b.name.split(' ')[0]}, your website is live. You can pay the balance of ₹3,000 + GST here: ${payLink(b)}`;
 
 async function setStatus(b, status, ask) {
@@ -26,6 +28,8 @@ function actions(b) {
     box.append(el('a', { href: `https://wa.me/91${b.phone}?text=${encodeURIComponent(balanceMsg(b))}`, target: '_blank', rel: 'noopener', textContent: 'WhatsApp the link' }));
     btn('Balance paid offline', () => setStatus(b, 'completed', `Mark ${b.business} as paid in full? Use this only for money received outside this page.`));
   }
+  if (b.status === 'delivered' || b.status === 'completed')        // only once they have a live site to review
+    box.append(el('a', { href: `https://wa.me/91${b.phone}?text=${encodeURIComponent(reviewMsg(b))}`, target: '_blank', rel: 'noopener', textContent: 'Ask for Google review' }));
   if (b.status !== 'pending' && b.status !== 'refunded') btn('Mark refunded', () => setStatus(b, 'refunded', `Mark ${b.business} as refunded? This frees the slot count. Send the refund itself from the Razorpay or PhonePe dashboard.`));
   return box;
 }

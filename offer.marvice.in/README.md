@@ -28,6 +28,6 @@ In the Razorpay dashboard keep payment capture on Automatic.
 
 ## Day to day
 
-Open `/admin` to see every booking and what was paid. When a site is delivered press "Mark site delivered", then "WhatsApp the link" to send the customer their balance page. Refunds are sent from the Razorpay or PhonePe dashboard, then marked here with "Mark refunded".
+Open `/admin` to see every booking and what was paid. When a site is delivered press "Mark site delivered", then "WhatsApp the link" to send the customer their balance page. "Ask for Google review" opens a ready WhatsApp message with the review link for the Chennai listing. Refunds are sent from the Razorpay or PhonePe dashboard, then marked here with "Mark refunded".
 
 Back up `offer.db` from the volume. It holds customer names, phones and emails.
