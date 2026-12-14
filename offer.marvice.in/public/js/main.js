@@ -136,7 +136,7 @@ form.addEventListener('submit', async e => {
 });
 
 // The phone tab bar lights up the tab for the part of the page in view.
-const tabOf = [['.hero, .wall, .steps, .get', 'main'], ['.work, .reviews, .trust', 'work'], ['.faq, .last', 'faq']];
+const tabOf = [['.hero, .wall, .why, .steps, .get', 'main'], ['.work, .reviews, .trust', 'work'], ['.faq, .last', 'faq']];
 const io = new IntersectionObserver(entries => {
   const en = entries.find(e => e.isIntersecting); if (!en) return;
   const tab = tabOf.find(([sel]) => en.target.matches(sel))[1];
