@@ -212,14 +212,36 @@ details a { color: var(--red); font-weight: 600; }
 @media (min-width: 760px) { .foot__in { grid-template-columns: 1.4fr 1fr 1fr; } }
 
 /* Phone booking dock */
-.dock { position: fixed; inset: auto 0 0 0; z-index: 15; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-  background: #1f1410f7; color: var(--cream); border-top: 1px solid #ffffff1f; transform: translateY(110%); transition: transform .25s ease; }
-.dock.is-on { transform: none; }
-.dock p { font-size: .82rem; color: #f6eddcbf; line-height: 1.3; }
-.dock b { font: 700 1.25rem/1 var(--display); color: var(--cream); }
-.dock span { display: block; }
-@media (min-width: 720px) { .dock { display: none; } }
-@media (max-width: 719px) { :root { --dock: 68px; } }
+/* Phones get an app-style layout: a tab bar with a raised Book button, a countdown in the header, swipeable work cards. */
+.tabs { display: none; }
+@media (max-width: 719px) {
+  :root { --dock: 64px; }
+  html { scroll-padding-top: 64px; }
+  body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  .btn:active, .tabs a:active, .work__grid a:active { transform: scale(.97); }
+  .bar { padding-top: calc(10px + env(safe-area-inset-top)); }
+  .bar > .btn { display: none; }
+  .bar__ends { display: flex; align-items: center; margin-left: auto; padding: 7px 12px; border-radius: 999px; background: #ffffff12; border: 1px solid #ffffff1f; font-size: .78rem; font-variant-numeric: tabular-nums; }
+  .bar__label { display: none; }
+  .bar__ends .count { margin-left: 0; }
+  .bar__ends .count::before { content: 'Ends in '; color: #f6eddcb3; font-weight: 500; }
+  .tabs { position: fixed; inset: auto 0 0 0; z-index: 15; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: #1f1410fa; backdrop-filter: blur(10px); border-top: 1px solid #ffffff1f; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px -14px #000000a6; }
+  .tabs a { display: grid; justify-items: center; gap: 2px; padding: 6px 0 4px; color: #f6eddc99; font-size: .68rem; font-weight: 600; text-decoration: none; transition: color .15s, transform .1s; }
+  .tabs a.is-on { color: var(--gold-hi); }
+  .tabs__book { justify-self: center; width: 62px; height: 62px; margin-top: -22px; border: 3px solid var(--espresso); border-radius: 50%; display: grid; place-content: center; justify-items: center; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: var(--espresso); font: inherit; line-height: 1.1; cursor: pointer; box-shadow: 0 8px 20px -6px #c8985ab3; transition: transform .1s; }
+  .tabs__book:active { transform: scale(.94); }
+  .tabs__book b { font-size: .82rem; font-weight: 800; }
+  .tabs__book small { font-size: .68rem; font-weight: 700; }
+  .tabs__book[disabled] { filter: grayscale(1); opacity: .7; font-size: .6rem; }
+  body:has(.tabs) .wa { display: none; }
+  .work__grid { display: flex; gap: 14px; margin-inline: calc(var(--pad) * -1); padding: 4px var(--pad) 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: none; }
+  .work__grid::-webkit-scrollbar { display: none; }
+  .work__grid li { flex: 0 0 84%; scroll-snap-align: start; }
+  .work__more { margin-top: 12px; }
+  .sheet { min-height: 88dvh; padding-top: 30px; }
+  .sheet::before { content: ''; position: absolute; top: 9px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: #cdbda2; }
+}
+@media (display-mode: standalone) { .foot { padding-bottom: 24px; } }
 
 /* Booking sheet */
 .sheet { width: min(480px, 100%); max-width: 100%; max-height: 100dvh; margin: auto auto 0; padding: 26px 22px 24px; border: 0; border-radius: 22px 22px 0 0; background: var(--paper); color: var(--ink); overflow-y: auto; }

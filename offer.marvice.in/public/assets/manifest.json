@@ -1,0 +1,14 @@
+{
+  "name": "Marvice Website + SEO Offer",
+  "short_name": "Marvice Offer",
+  "description": "A custom website for your business, live in one day. Book your slot for ₹999.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1f1410",
+  "theme_color": "#1f1410",
+  "icons": [
+    { "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

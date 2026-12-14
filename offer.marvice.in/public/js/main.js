@@ -135,13 +135,14 @@ form.addEventListener('submit', async e => {
   finally { if (!leaving) { go.disabled = false; go.textContent = label; } }
 });
 
-// The phone booking bar appears once the hero button has scrolled away, and hides again at the last call.
-const dock = $('#dock'), seen = new Set();
+// The phone tab bar lights up the tab for the part of the page in view.
+const tabOf = [['.hero, .wall, .steps, .get', 'main'], ['.work, .trust', 'work'], ['.faq, .last', 'faq']];
 const io = new IntersectionObserver(entries => {
-  for (const en of entries) en.isIntersecting ? seen.add(en.target) : seen.delete(en.target);
-  dock.classList.toggle('is-on', seen.size === 0);
-});
-$$('.hero__cta, .ticket, .last, .foot').forEach(el => io.observe(el));
+  const en = entries.find(e => e.isIntersecting); if (!en) return;
+  const tab = tabOf.find(([sel]) => en.target.matches(sel))[1];
+  $$('#tabs [data-tab]').forEach(a => a.classList.toggle('is-on', a.dataset.tab === tab));
+}, { rootMargin: '-45% 0px -45% 0px' });
+$$(tabOf.map(t => t[0]).join(', ')).forEach(el => io.observe(el));
 
 refresh();
 setInterval(tick, 1000);
