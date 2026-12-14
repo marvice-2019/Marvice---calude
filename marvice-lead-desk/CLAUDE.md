@@ -37,6 +37,7 @@ These rules apply to every session in this folder. The repository-root `CLAUDE.m
 
 8a. A demo page for a prospect uses only material actually seen (their public posts, supplied screenshots). No invented prices, descriptions, addresses, hours or handles.
 8a-1. The ordering demo needs prices to work. A price not read from the prospect's own material is a placeholder and must be labelled "sample" wherever it is shown. Orders and payments in a demo are simulated and say so on every screen; never collect card or UPI details.
+8a-2. Demo modules that would reach a guest or a third party in a live build (WhatsApp messages, offers, Google reviews, printers, payment advances) are shown as previews and labelled simulated. Never ask a demo visitor for a phone number or email.
 8b. Every demo page states visibly that it is a concept by Marvice Media and not the prospect's official site.
 8c. A prospect's name and photographs are theirs. A demo is for a private pitch; it is not published without their permission, or Yuvaraj's explicit decision for that prospect (BuCo.: published at buco.marvice.tech on 2026-12-12 by his decision).
 8d. A real prospect's record lives in `db/prospects/`, never in the fictional fixtures, and stores no contact address until one is verified. BuCo. is loaded by setup as a historical fixture (12 December audit); do not contact BuCo. or place an order.
@@ -87,6 +88,7 @@ These rules apply to every session in this folder. The repository-root `CLAUDE.m
 | BuCo. is a historical fixture with no email or phone; the Ad Library hit and the missing preorder route are Not verified | `db/prospects/buco.json` | `tests/db.test.ts`, `tests/queue.test.ts` |
 | Demo orders are priced from the menu table, payment is simulated, only one BuCo. price is marked real | `src/lib/shop.ts`, `db/migrations/004_shop.sql` | `tests/shop.test.ts` |
 | The table-ordering walkthrough keeps its sample order in the browser only: no database, server action or network call, and no prices | `src/lib/walkthrough.ts`, `src/app/demo/buco/walkthrough/` | `tests/walkthrough.test.ts`, `scripts/buco-walkthrough-pack.mjs` |
+| Demo modules send and collect nothing real: WhatsApp updates and offers are previews, ratings route nowhere, preorder advances are simulated, no phone number is stored, staff roles only hide tabs | `src/lib/shop-modules.ts`, `db/migrations/005_shop_modules.sql` | `tests/shop-modules.test.ts` |
 | Uploaded menu photos must be plain image names | `src/lib/shop-photos.ts` | `tests/shop.test.ts` |
 | No unauthenticated remote access; only the concept site is public | `src/lib/access.ts`, `src/proxy.ts` | `tests/access.test.ts` |
 | Fixtures are fictional; env example holds no values | `db/seeds/demo.json`, `.env.example` | `tests/db.test.ts` |

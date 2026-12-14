@@ -7,7 +7,7 @@ describe("schema rules", () => {
   it("applies every migration and seeds the fixtures", () => {
     const db = testDb();
     const names = db.prepare("SELECT name FROM schema_migrations ORDER BY name").all().map((r) => (r as { name: string }).name);
-    expect(names).toEqual(["001_init.sql", "002_demo_sites.sql", "003_lead_desk_v2.sql", "004_shop.sql"]);
+    expect(names).toEqual(["001_init.sql", "002_demo_sites.sql", "003_lead_desk_v2.sql", "004_shop.sql", "005_shop_modules.sql"]);
     expect((db.prepare("SELECT COUNT(*) AS n FROM prospects").get() as { n: number }).n).toBe(6);
   });
 

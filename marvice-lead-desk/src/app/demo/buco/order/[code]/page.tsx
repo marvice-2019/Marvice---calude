@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { openDb } from "@/lib/db";
 import { getOrder, KITCHEN_STEPS, rupees, STATUS_LABEL } from "@/lib/shop";
+import { orderMessage, ratingRoute } from "@/lib/shop-modules";
+import { rateAction } from "../actions";
 import { Refresh } from "../Refresh";
 import s from "../order.module.css";
 
@@ -44,8 +46,32 @@ export default async function TrackPage({ params }: { params: Promise<{ code: st
       )}
       {live && at >= 0 && <p className={s.small}>This page updates by itself as the outlet moves the order along.</p>}
 
+      {orderMessage(order, order.status) && (
+        <div className={s.wa}>
+          <p className={s.small}>WhatsApp update, preview only. In a live build the guest receives this; the demo sends nothing.</p>
+          <p className={s.bubble}>{orderMessage(order, order.status)}</p>
+        </div>
+      )}
+
+      {(order.status === "READY" || order.status === "COMPLETED") && (
+        order.rating === null ? (
+          <form action={rateAction} className={s.rate}>
+            <input type="hidden" name="code" value={order.code} />
+            <p>How was it?</p>
+            <div>{[1, 2, 3, 4, 5].map((n) => <button key={n} name="rating" value={n} aria-label={`${n} out of 5`}>{n}</button>)}</div>
+          </form>
+        ) : (
+          <p className={s.rate}>
+            You rated this {order.rating} out of 5.{" "}
+            {ratingRoute(order.rating) === "PUBLIC_REVIEW"
+              ? "In a live build you would now be invited to post it on BuCo.'s Google listing."
+              : "In a live build this goes privately to the outlet manager, not to a public page."}
+          </p>
+        )
+      )}
+
       <ul className={s.lines}>
-        {order.lines.map((l, i) => <li key={i}><span>{l.qty} × {l.name}</span><span>{rupees(l.qty * l.pricePaise)}</span></li>)}
+        {order.lines.map((l, i) => <li key={i}><span>{l.qty} × {l.name}{l.modifiers.length > 0 && <small> · {l.modifiers.join(", ")}</small>}</span><span>{rupees(l.qty * l.pricePaise)}</span></li>)}
         <li className={s.total}><span>Total</span><span>{rupees(order.totalPaise)}</span></li>
       </ul>
       <p className={s.small}>

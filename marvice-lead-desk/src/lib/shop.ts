@@ -10,15 +10,15 @@ import type { Result } from "./evidence";
  */
 
 export type PriceSource = "menu" | "sample" | "owner";
-export interface ShopItem { id: number; name: string; category: string; pricePaise: number; priceSource: PriceSource; photo: string | null; available: boolean }
+export interface ShopItem { id: number; name: string; category: string; pricePaise: number; priceSource: PriceSource; photo: string | null; available: boolean; modifiers: string[]; serveFrom: string | null; serveUntil: string | null }
 export type OrderStatus = "AWAITING_PAYMENT" | "NEW" | "PREPARING" | "READY" | "COMPLETED" | "CANCELLED";
 export type PaymentStatus = "PENDING" | "PAID_DEMO" | "FAILED" | "PAY_AT_COUNTER";
 export type PaymentMethod = "UPI" | "CARD" | "COUNTER";
 export type OrderMode = "DINE_IN" | "PICKUP";
-export interface OrderLine { name: string; qty: number; pricePaise: number }
+export interface OrderLine { name: string; qty: number; pricePaise: number; modifiers: string[] }
 export interface Order {
   id: number; code: string; customerName: string; mode: OrderMode; tableNo: number | null; totalPaise: number;
-  paymentMethod: PaymentMethod; paymentStatus: PaymentStatus; status: OrderStatus; sample: boolean; createdAt: string; lines: OrderLine[];
+  paymentMethod: PaymentMethod; paymentStatus: PaymentStatus; status: OrderStatus; sample: boolean; createdAt: string; preparingAt: string | null; outlet: string; rating: number | null; lines: OrderLine[];
 }
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
@@ -37,26 +37,45 @@ const MAX_QTY = 20;
 const MAX_ORDERS_PER_HOUR = 60;
 const KEEP_DAYS = 7;
 
+const split = (joined: string): string[] => (joined ? joined.split("|") : []);
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** The clock in India, as HH:MM. Serving hours are compared against it. */
+export const indiaTime = (now: Date = new Date()): string => now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+/** True when the item has no serving hours, or the time falls inside them. */
+export const servedAt = (item: Pick<ShopItem, "serveFrom" | "serveUntil">, time: string): boolean =>
+  !item.serveFrom || !item.serveUntil || (time >= item.serveFrom && time < item.serveUntil);
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const toItem = (r: any): ShopItem => ({ id: r.id, name: r.name, category: r.category, pricePaise: r.price_paise, priceSource: r.price_source, photo: r.photo, available: !!r.available });
+const toItem = (r: any): ShopItem => ({ id: r.id, name: r.name, category: r.category, pricePaise: r.price_paise, priceSource: r.price_source, photo: r.photo, available: !!r.available,
+  modifiers: split(r.modifiers), serveFrom: r.serve_from, serveUntil: r.serve_until });
 
 export function listItems(db: Db, shop: string, opts: { includeUnavailable?: boolean } = {}): ShopItem[] {
   return db.prepare(`SELECT * FROM shop_items WHERE shop = ? ${opts.includeUnavailable ? "" : "AND available = 1"} ORDER BY sort, id`).all(shop).map(toItem);
 }
 
-export function setItem(db: Db, shop: string, id: number, change: { available?: boolean; pricePaise?: number }): Result {
+export function setItem(db: Db, shop: string, id: number, change: { available?: boolean; pricePaise?: number; modifiers?: string; serveFrom?: string; serveUntil?: string }): Result {
   if (change.pricePaise !== undefined) {
     if (!Number.isInteger(change.pricePaise) || change.pricePaise <= 0 || change.pricePaise > 10_000_00) return { ok: false, error: "Enter a price between ₹1 and ₹10,000." };
     db.prepare("UPDATE shop_items SET price_paise = ?, price_source = 'owner' WHERE id = ? AND shop = ?").run(change.pricePaise, id, shop);
   }
   if (change.available !== undefined) db.prepare("UPDATE shop_items SET available = ? WHERE id = ? AND shop = ?").run(change.available ? 1 : 0, id, shop);
+  if (change.modifiers !== undefined) {
+    const list = [...new Set(change.modifiers.split(/[,|]/).map((m) => m.trim().slice(0, 30)).filter(Boolean))].slice(0, 6);
+    db.prepare("UPDATE shop_items SET modifiers = ? WHERE id = ? AND shop = ?").run(list.join("|"), id, shop);
+  }
+  if (change.serveFrom !== undefined || change.serveUntil !== undefined) {
+    const from = change.serveFrom ?? "", until = change.serveUntil ?? "";
+    if (!from && !until) db.prepare("UPDATE shop_items SET serve_from = NULL, serve_until = NULL WHERE id = ? AND shop = ?").run(id, shop);
+    else if (!HHMM.test(from) || !HHMM.test(until) || from >= until) return { ok: false, error: "Give both serving times, with the start before the end, or leave both empty." };
+    else db.prepare("UPDATE shop_items SET serve_from = ?, serve_until = ? WHERE id = ? AND shop = ?").run(from, until, id, shop);
+  }
   return { ok: true };
 }
 
-export interface OrderInput { name: string; mode: OrderMode; table: number | null; method: PaymentMethod; items: { id: number; qty: number }[] }
+export interface OrderInput { name: string; mode: OrderMode; table: number | null; method: PaymentMethod; items: { id: number; qty: number; modifiers?: string[] }[] }
 
 /** Creates an order. Prices and names come from the menu table; the browser only says which items and how many. */
-export function createOrder(db: Db, shop: string, input: OrderInput): Result<{ code: string }> {
+export function createOrder(db: Db, shop: string, input: OrderInput, now: Date = new Date()): Result<{ code: string }> {
   const name = input.name.trim().slice(0, 40);
   if (!name) return { ok: false, error: "Please add a name for the order." };
   if (!["DINE_IN", "PICKUP"].includes(input.mode)) return { ok: false, error: "Choose dine-in or pickup." };
@@ -67,11 +86,13 @@ export function createOrder(db: Db, shop: string, input: OrderInput): Result<{ c
 
   const menu = new Map(listItems(db, shop).map((i) => [i.id, i]));
   const lines: (OrderLine & { itemId: number })[] = [];
-  for (const { id, qty } of input.items) {
+  const time = indiaTime(now);
+  for (const { id, qty, modifiers } of input.items) {
     const item = menu.get(id);
     if (!item) return { ok: false, error: "An item in your basket is no longer available. Please review it." };
+    if (!servedAt(item, time)) return { ok: false, error: `${item.name} is served from ${item.serveFrom} to ${item.serveUntil}. Please remove it.` };
     if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) return { ok: false, error: `Order between 1 and ${MAX_QTY} of each item.` };
-    lines.push({ itemId: item.id, name: item.name, qty, pricePaise: item.pricePaise });
+    lines.push({ itemId: item.id, name: item.name, qty, pricePaise: item.pricePaise, modifiers: item.modifiers.filter((m) => modifiers?.includes(m)) });
   }
   const total = lines.reduce((sum, l) => sum + l.qty * l.pricePaise, 0);
 
@@ -86,8 +107,8 @@ export function createOrder(db: Db, shop: string, input: OrderInput): Result<{ c
     const id = db.prepare(
       "INSERT INTO shop_orders (shop, code, customer_name, mode, table_no, total_paise, payment_method, payment_status, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     ).run(shop, code, name, input.mode, table, total, input.method, counter ? "PAY_AT_COUNTER" : "PENDING", counter ? "NEW" : "AWAITING_PAYMENT").lastInsertRowid;
-    const add = db.prepare("INSERT INTO shop_order_lines (order_id, item_id, name, qty, price_paise) VALUES (?, ?, ?, ?, ?)");
-    for (const l of lines) add.run(id, l.itemId, l.name, l.qty, l.pricePaise);
+    const add = db.prepare("INSERT INTO shop_order_lines (order_id, item_id, name, qty, price_paise, modifiers) VALUES (?, ?, ?, ?, ?, ?)");
+    for (const l of lines) add.run(id, l.itemId, l.name, l.qty, l.pricePaise, l.modifiers.join("|"));
   })();
   return { ok: true, code };
 }
@@ -96,7 +117,9 @@ export function createOrder(db: Db, shop: string, input: OrderInput): Result<{ c
 const toOrder = (db: Db, r: any): Order => ({
   id: r.id, code: r.code, customerName: r.customer_name, mode: r.mode, tableNo: r.table_no, totalPaise: r.total_paise,
   paymentMethod: r.payment_method, paymentStatus: r.payment_status, status: r.status, sample: !!r.sample, createdAt: r.created_at,
-  lines: db.prepare("SELECT name, qty, price_paise AS pricePaise FROM shop_order_lines WHERE order_id = ? ORDER BY id").all(r.id) as OrderLine[],
+  preparingAt: r.preparing_at, outlet: r.outlet, rating: r.rating,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  lines: db.prepare("SELECT name, qty, price_paise AS pricePaise, modifiers FROM shop_order_lines WHERE order_id = ? ORDER BY id").all(r.id).map((l: any) => ({ ...l, modifiers: split(l.modifiers) })),
 });
 
 export function getOrder(db: Db, shop: string, code: string): Order | undefined {
@@ -121,7 +144,10 @@ export function advanceOrder(db: Db, shop: string, id: number, to: OrderStatus):
   const row = db.prepare("SELECT status FROM shop_orders WHERE id = ? AND shop = ?").get(id, shop) as { status: OrderStatus } | undefined;
   if (!row) return { ok: false, error: "Order not found." };
   if (!NEXT[row.status]?.includes(to)) return { ok: false, error: `An order that is ${STATUS_LABEL[row.status].toLowerCase()} cannot move to ${STATUS_LABEL[to].toLowerCase()}.` };
-  db.prepare("UPDATE shop_orders SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?").run(to, id);
+  db.prepare(
+    `UPDATE shop_orders SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'),
+       preparing_at = CASE WHEN ? = 'PREPARING' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE preparing_at END WHERE id = ?`,
+  ).run(to, to, id);
   return { ok: true };
 }
 
@@ -175,6 +201,9 @@ export function importMenu(db: Db, shop: string, rows: MenuRow[], photos: Set<st
   return summary;
 }
 
+/** A second outlet exists only in sample orders, to show how reports split by outlet. */
+export const SAMPLE_OUTLET = "Outlet 2 (sample)";
+
 /** Fills the dashboard with clearly marked sample orders so the brand can see it in use. */
 export function addSampleOrders(db: Db, shop: string, count = 12): void {
   const items = listItems(db, shop);
@@ -189,13 +218,17 @@ export function addSampleOrders(db: Db, shop: string, count = 12): void {
       const lines = picks.map((item, i) => ({ item, qty: 1 + ((n + i) % 2) }));
       const total = lines.reduce((sum, l) => sum + l.qty * l.item.pricePaise, 0);
       const counter = n % 4 === 3;
+      const status = statuses[n % statuses.length]!;
+      // Finished orders are spread over the last two hours; open ones are recent, as they would be on a working day.
+      const agoSeconds = status === "COMPLETED" ? n * 9 * 60 + 600 : 120 + (n % 6) * 100;
       const id = db.prepare(
-        `INSERT INTO shop_orders (shop, code, customer_name, mode, table_no, total_paise, payment_method, payment_status, status, sample, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, strftime('%Y-%m-%dT%H:%M:%fZ','now', ?))`,
+        `INSERT INTO shop_orders (shop, code, customer_name, mode, table_no, total_paise, payment_method, payment_status, status, sample, created_at, outlet, preparing_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, strftime('%Y-%m-%dT%H:%M:%fZ','now', ?), ?, CASE WHEN ? THEN strftime('%Y-%m-%dT%H:%M:%fZ','now', ?) END)`,
       ).run(shop, randomBytes(5).toString("hex"), names[n % names.length], n % 3 === 0 ? "PICKUP" : "DINE_IN", n % 3 === 0 ? null : 1 + (n % 8), total,
-        counter ? "COUNTER" : n % 2 ? "CARD" : "UPI", counter ? "PAY_AT_COUNTER" : "PAID_DEMO", statuses[n % statuses.length], `-${n * 9} minutes`).lastInsertRowid;
-      const add = db.prepare("INSERT INTO shop_order_lines (order_id, item_id, name, qty, price_paise) VALUES (?, ?, ?, ?, ?)");
-      for (const l of lines) add.run(id, l.item.id, l.item.name, l.qty, l.item.pricePaise);
+        counter ? "COUNTER" : n % 2 ? "CARD" : "UPI", counter ? "PAY_AT_COUNTER" : "PAID_DEMO", status, `-${agoSeconds} seconds`,
+        n % 3 === 2 ? SAMPLE_OUTLET : "Bengaluru", status === "NEW" ? 0 : 1, `-${agoSeconds - 45 - (n % 4) * 20} seconds`).lastInsertRowid;
+      const add = db.prepare("INSERT INTO shop_order_lines (order_id, item_id, name, qty, price_paise, modifiers) VALUES (?, ?, ?, ?, ?, ?)");
+      for (const l of lines) add.run(id, l.item.id, l.item.name, l.qty, l.item.pricePaise, n % 2 ? (l.item.modifiers[0] ?? "") : "");
     }
   })();
 }
@@ -204,12 +237,16 @@ export function clearOrders(db: Db, shop: string): void {
   db.prepare("DELETE FROM shop_orders WHERE shop = ?").run(shop);
 }
 
-/** Puts a public demo back as it started: the original menu, no orders. The menu rows are the ones in migration 004. */
+/** Puts a public demo back as it started: the original menu, no orders or preorders. The menu rows come from migrations 004 and 005. */
 export function resetShop(db: Db, shop: string): void {
-  const sql = readFileSync(path.join(process.cwd(), "db", "migrations", "004_shop.sql"), "utf8");
-  const seed = sql.slice(sql.indexOf("INSERT INTO shop_items"));
+  const read = (name: string, from: string) => {
+    const sql = readFileSync(path.join(process.cwd(), "db", "migrations", name), "utf8");
+    return sql.slice(sql.indexOf(from));
+  };
+  const seed = read("004_shop.sql", "INSERT INTO shop_items") + read("005_shop_modules.sql", "UPDATE shop_items");
   db.transaction(() => {
     db.prepare("DELETE FROM shop_orders WHERE shop = ?").run(shop);
+    db.prepare("DELETE FROM shop_preorders WHERE shop = ?").run(shop);
     db.prepare("DELETE FROM shop_items WHERE shop = ?").run(shop);
     db.exec(seed);
   })();

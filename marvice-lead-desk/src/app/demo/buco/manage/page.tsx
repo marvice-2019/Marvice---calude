@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { openDb } from "@/lib/db";
 import { formatIST } from "@/lib/followups";
 import { listItems, listOrders, nextSteps, rupees, shopStats, STATUS_LABEL, type Order } from "@/lib/shop";
+import { guests as listGuests, listPreorders, nextPreorderStep, PREORDER_LABEL, reports as buildReports } from "@/lib/shop-modules";
 import { Refresh } from "../order/Refresh";
-import { advanceAction, bulkMenuAction, clearOrdersAction, itemAction, resetDemoAction, sampleOrdersAction } from "./actions";
+import { advanceAction, bulkMenuAction, clearOrdersAction, itemAction, preorderStepAction, resetDemoAction, roleAction, sampleOrdersAction } from "./actions";
+import { OfferComposer } from "./OfferComposer";
 import s from "./manage.module.css";
 
 export const metadata: Metadata = { title: "buco. outlet dashboard (concept demo)", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-const TABS = [["orders", "Orders"], ["menu", "Menu"], ["qr", "QR menu"]] as const;
+const TABS = [["orders", "Orders"], ["kitchen", "Kitchen"], ["preorders", "Preorders"], ["menu", "Menu"], ["qr", "QR menu"], ["guests", "Guests"], ["reports", "Reports"]] as const;
+/** What each staff role would see in a live build. Here it only hides tabs; the demo has no logins. */
+const ROLES = { owner: ["Owner", TABS.map(([key]) => key)], manager: ["Manager", ["orders", "kitchen", "preorders", "menu", "qr"]], counter: ["Counter", ["orders", "kitchen", "preorders"]] } as const;
+type Role = keyof typeof ROLES;
+const minutesSince = (iso: string) => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+const Bar = ({ part, of }: { part: number; of: number }) => <span className={s.bar} aria-hidden="true"><i style={{ width: `${of ? Math.round((part / of) * 100) : 0}%` }} /></span>;
 const BOARD = ["NEW", "PREPARING", "READY"] as const;
 
 function OrderCard({ order }: { order: Order }) {
@@ -23,7 +30,7 @@ function OrderCard({ order }: { order: Order }) {
         <strong>{order.customerName}</strong>
         <span>{order.mode === "DINE_IN" ? `Table ${order.tableNo ?? "?"}` : "Pick up"}</span>
       </p>
-      <ul>{order.lines.map((l, i) => <li key={i}>{l.qty} × {l.name}</li>)}</ul>
+      <ul>{order.lines.map((l, i) => <li key={i}>{l.qty} × {l.name}{l.modifiers.length > 0 && <em className={s.mod}> {l.modifiers.join(", ")}</em>}</li>)}</ul>
       <p className={s.cardFoot}>
         <span>{rupees(order.totalPaise)} · {order.paymentStatus === "PAID_DEMO" ? "paid (demo)" : order.paymentStatus === "PAY_AT_COUNTER" ? "pay at counter" : "unpaid"}</span>
         <span>{formatIST(order.createdAt)}{order.sample ? " · Sample" : ""}</span>
@@ -33,6 +40,7 @@ function OrderCard({ order }: { order: Order }) {
         {nextSteps(order.status).map((to) => (
           <button key={to} name="to" value={to} className={to === "CANCELLED" ? s.ghost : s.primary}>{to === "CANCELLED" ? "Cancel" : `Mark ${STATUS_LABEL[to].toLowerCase()}`}</button>
         ))}
+        <Link className={s.ghost} href={`/demo/buco/manage/ticket/${order.code}`} target="_blank">Ticket</Link>
       </form>
     </li>
   );
@@ -40,13 +48,19 @@ function OrderCard({ order }: { order: Order }) {
 
 export default async function ManagePage({ searchParams }: { searchParams: Promise<{ tab?: string; ok?: string; error?: string; tables?: string }> }) {
   const q = await searchParams;
-  const tab = TABS.some(([key]) => key === q.tab) ? q.tab! : "orders";
+  const saved = (await cookies()).get("buco_demo_role")?.value;
+  const role: Role = saved === "manager" || saved === "counter" ? saved : "owner";
+  const allowed: readonly string[] = ROLES[role][1];
+  const tab = q.tab && allowed.includes(q.tab) ? q.tab : "orders";
   const db = openDb();
-  let orders, items, stats;
+  let orders, items, stats, preorders, guestList, report;
   try {
     orders = listOrders(db, "buco");
     items = listItems(db, "buco", { includeUnavailable: true });
     stats = shopStats(db, "buco");
+    preorders = listPreorders(db, "buco");
+    guestList = listGuests(db, "buco");
+    report = buildReports(db, "buco");
   } finally {
     db.close();
   }
@@ -73,8 +87,12 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
           <strong>Open demo, no login.</strong> You can try everything here freely. In the live build this is the outlet&apos;s private admin area:
           only staff with a login can see orders, change the menu or print QR codes.
         </p>
+        <form action={roleAction} className={s.roles}>
+          <span>Viewing as (demo of staff roles; a live build uses real logins):</span>
+          {(Object.keys(ROLES) as Role[]).map((key) => <button key={key} name="role" value={key} aria-pressed={role === key}>{ROLES[key][0]}</button>)}
+        </form>
         <nav>
-          {TABS.map(([key, label]) => <Link key={key} href={`/demo/buco/manage?tab=${key}`} aria-current={tab === key ? "page" : undefined}>{label}</Link>)}
+          {TABS.filter(([key]) => allowed.includes(key)).map(([key, label]) => <Link key={key} href={`/demo/buco/manage?tab=${key}`} aria-current={tab === key ? "page" : undefined}>{label}</Link>)}
           <Link href="/demo/buco/order" target="_blank">Open customer menu ↗</Link>
         </nav>
       </header>
@@ -157,7 +175,7 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
               <h2>Items ({items.length})</h2>
               <div className={s.scroll}>
                 <table>
-                  <thead><tr><th></th><th>Item</th><th>Section</th><th>Price (₹)</th><th>Price is</th><th>On the menu</th></tr></thead>
+                  <thead><tr><th></th><th>Item</th><th>Section</th><th>Price (₹)</th><th>Price is</th><th>Options and serving hours (samples)</th><th>On the menu</th></tr></thead>
                   <tbody>
                     {items.map((item) => (
                       <tr key={item.id} data-off={item.available ? undefined : ""}>
@@ -172,6 +190,15 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
                         </td>
                         <td>{item.priceSource === "menu" ? "from BuCo.'s menu" : item.priceSource === "owner" ? "set here" : "sample"}</td>
                         <td>
+                          <form action={itemAction} className={s.inline}>
+                            <input type="hidden" name="id" value={item.id} />
+                            <input name="modifiers" defaultValue={item.modifiers.join(", ")} placeholder="Options, comma separated" aria-label={`Options for ${item.name}`} className={s.wide} />
+                            <input name="from" type="time" defaultValue={item.serveFrom ?? ""} aria-label={`${item.name} served from`} />
+                            <input name="until" type="time" defaultValue={item.serveUntil ?? ""} aria-label={`${item.name} served until`} />
+                            <button className={s.ghost}>Save</button>
+                          </form>
+                        </td>
+                        <td>
                           <form action={itemAction}>
                             <input type="hidden" name="id" value={item.id} />
                             <button name="toggle" value={item.available ? "off" : "on"} className={item.available ? s.on : s.off}>{item.available ? "Available" : "Sold out"}</button>
@@ -183,6 +210,98 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
                 </table>
               </div>
             </section>
+          </>
+        )}
+
+        {tab === "kitchen" && (
+          <>
+            <Refresh seconds={8} />
+            <p className={s.muted}>Kitchen display: open this tab on a screen in the kitchen. It refreshes by itself. Ticket opens a printable slip; a live build can send it straight to a kitchen printer.</p>
+            <ul className={s.kds}>
+              {orders.filter((o) => o.status === "NEW" || o.status === "PREPARING").reverse().map((o) => (
+                <li key={o.id} data-status={o.status}>
+                  <p className={s.kdsHead}><strong>{o.mode === "DINE_IN" ? `Table ${o.tableNo ?? "?"}` : "Pick up"}</strong><span>{STATUS_LABEL[o.status]} · {minutesSince(o.createdAt)} min</span></p>
+                  <ul>{o.lines.map((l, i) => <li key={i}><b>{l.qty}</b> {l.name}{l.modifiers.length > 0 && <em className={s.mod}>{l.modifiers.join(", ")}</em>}</li>)}</ul>
+                  <form action={advanceAction} className={s.cardActions}>
+                    <input type="hidden" name="id" value={o.id} /><input type="hidden" name="tab" value="kitchen" />
+                    <button name="to" value={o.status === "NEW" ? "PREPARING" : "READY"} className={s.primary}>{o.status === "NEW" ? "Start" : "Ready"}</button>
+                    <Link className={s.ghost} href={`/demo/buco/manage/ticket/${o.code}`} target="_blank">Ticket</Link>
+                  </form>
+                </li>
+              ))}
+            </ul>
+            {!orders.some((o) => o.status === "NEW" || o.status === "PREPARING") && <p className={s.muted}>No open orders. Add sample orders from the Orders tab.</p>}
+          </>
+        )}
+
+        {tab === "preorders" && (
+          <section className={s.panel}>
+            <h2>Bakehouse preorders</h2>
+            <p>Guests book a bake for a later day from the <Link href="/demo/buco/order/preorder" target="_blank">preorder page ↗</Link>. The advance shown is simulated.</p>
+            {preorders.length === 0 ? <p className={s.muted}>No preorders yet. Book one from the preorder page to see it here.</p> : (
+              <div className={s.scroll}>
+                <table>
+                  <thead><tr><th>Pickup date</th><th>Name</th><th>Order</th><th>Total</th><th>Advance (simulated)</th><th>Status</th><th></th></tr></thead>
+                  <tbody>
+                    {preorders.map((p) => (
+                      <tr key={p.id}>
+                        <td>{p.pickupDate}</td><td>{p.customerName}</td><td>{p.qty} × {p.itemName}</td><td>{rupees(p.totalPaise)}</td><td>{rupees(p.advancePaise)}</td><td>{PREORDER_LABEL[p.status]}</td>
+                        <td>{nextPreorderStep(p.status) && <form action={preorderStepAction}><input type="hidden" name="id" value={p.id} /><button className={s.ghost}>Mark {PREORDER_LABEL[nextPreorderStep(p.status)!].toLowerCase()}</button></form>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "guests" && (
+          <>
+            <section className={s.panel}>
+              <h2>Guests ({guestList.length})</h2>
+              <p>Built from the names on orders. In a live build a guest opts in with their phone number at checkout and can opt out at any time; this demo stores no phone numbers.</p>
+              <div className={s.scroll}>
+                <table>
+                  <thead><tr><th>Guest</th><th>Orders</th><th>Spend</th><th>Last order</th></tr></thead>
+                  <tbody>{guestList.map((g) => <tr key={g.name}><td>{g.name}{g.sample ? " (sample)" : ""}</td><td>{g.visits}</td><td>{rupees(g.spendPaise)}</td><td>{formatIST(g.lastAt)}</td></tr>)}</tbody>
+                </table>
+              </div>
+            </section>
+            <section className={s.panel}>
+              <h2>Repeat offer</h2>
+              <p>Write an offer for guests who have ordered before and see it as a WhatsApp message. Nothing is sent from this demo.</p>
+              <OfferComposer guests={guestList.filter((g) => g.visits > 1).length} />
+            </section>
+          </>
+        )}
+
+        {tab === "reports" && (
+          <>
+            <ul className={s.stats}>
+              <li><strong>{report.pickupSeconds === null ? "n/a" : report.pickupSeconds < 90 ? `${report.pickupSeconds} sec` : `${Math.round(report.pickupSeconds / 60)} min`}</strong><span>average time to start an order</span></li>
+              <li><strong>{report.ratings.average ?? "n/a"}</strong><span>average rating ({report.ratings.count} ratings)</span></li>
+              <li><strong>{report.ratings.forManager}</strong><span>ratings of 3 or below, sent to the manager</span></li>
+              <li><strong>{report.byOutlet.length}</strong><span>outlets in these numbers</span></li>
+            </ul>
+            {stats.sampleOrders > 0 && <p className={s.muted}>These reports include {stats.sampleOrders} sample orders. The second outlet exists only in sample orders, to show how numbers split by outlet.</p>}
+            <div className={s.reportGrid}>
+              {([["Orders by hour", "Hour", report.byHour.map((r) => [r.hour, r.orders, r.salesPaise] as const)], ["By outlet", "Outlet", report.byOutlet.map((r) => [r.outlet, r.orders, r.salesPaise] as const)],
+                ["By table", "Table", report.byTable.map((r) => [r.table, r.orders, r.salesPaise] as const)], ["Top dishes", "Dish", report.byDish.map((r) => [r.name, r.qty, r.salesPaise] as const)]] as const).map(([title, head, rows]) => {
+                const most = Math.max(0, ...rows.map((r) => r[1]));
+                return (
+                  <section key={title} className={s.panel}>
+                    <h2>{title}</h2>
+                    {rows.length === 0 ? <p className={s.muted}>No orders yet.</p> : (
+                      <table>
+                        <thead><tr><th>{head}</th><th>{head === "Dish" ? "Sold" : "Orders"}</th><th></th><th>Sales</th></tr></thead>
+                        <tbody>{rows.map(([label, count, sales]) => <tr key={label}><td>{label}</td><td>{count}</td><td><Bar part={count} of={most} /></td><td>{rupees(sales)}</td></tr>)}</tbody>
+                      </table>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
           </>
         )}
 

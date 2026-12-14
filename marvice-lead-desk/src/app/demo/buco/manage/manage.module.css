@@ -70,3 +70,35 @@
   .page, .panel { background: #fff; border: 0; padding: 0; }
   .qr { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* Modules: staff roles, kitchen display, modifiers, reports, guests, ticket */
+.roles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.roles button { font: inherit; font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(246, 234, 214, 0.6); background: none; color: inherit; cursor: pointer; }
+.roles button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.mod { display: block; font-style: normal; font-weight: 700; color: var(--clay); font-size: 0.9em; }
+.cardActions a.ghost { text-decoration: none; display: inline-flex; align-items: center; }
+.wide { min-width: 170px; }
+.kds { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.kds > li { background: #fff; border: 1px solid var(--hair); border-top: 6px solid var(--clay); border-radius: 6px; padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
+.kds > li[data-status="PREPARING"] { border-top-color: var(--mustard); }
+.kdsHead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.kdsHead strong { font-size: 24px; letter-spacing: -0.02em; }
+.kdsHead span { font-size: 13px; color: rgba(38, 17, 10, 0.65); }
+.kds ul li { font-size: 18px; padding: 4px 0; border-top: 1px solid var(--hair); }
+.reportGrid { display: grid; gap: 18px; }
+@media (min-width: 900px) { .reportGrid { grid-template-columns: 1fr 1fr; } }
+.bar { display: block; width: 100%; min-width: 80px; height: 10px; background: rgba(38, 17, 10, 0.08); border-radius: 5px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--clay); border-radius: 5px; }
+.offer { display: grid; gap: 16px; }
+@media (min-width: 760px) { .offer { grid-template-columns: 1fr 1fr; } }
+.offer label { display: grid; gap: 6px; font-weight: 600; font-size: 13px; }
+.offer textarea { font: inherit; padding: 10px; border: 1px solid var(--hair); border-radius: 4px; resize: vertical; }
+.bubble { background: #dcf3c9; color: #14270d; border-radius: 4px 14px 14px 14px; padding: 10px 14px; margin: 8px 0 !important; max-width: 30em; white-space: pre-wrap; }
+.ticket { width: 80mm; margin: 0 auto; padding: 6mm 4mm; font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #000; background: #fff; }
+.ticket h1 { font-size: 28px; margin: 0 0 4px; }
+.ticket p { margin: 0 0 8px; font-size: 12px; }
+.ticket ul { list-style: none; margin: 0 0 10px; padding: 8px 0; border-top: 1px dashed #000; border-bottom: 1px dashed #000; }
+.ticket li { font-size: 17px; padding: 3px 0; }
+.ticket em { display: block; font-style: normal; font-weight: 700; padding-left: 28px; }
+.ticket button { font: inherit; padding: 8px 12px; cursor: pointer; }
+@media print { .ticket button { display: none; } }

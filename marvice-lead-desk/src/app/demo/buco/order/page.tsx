@@ -1,5 +1,6 @@
 import { openDb } from "@/lib/db";
-import { listItems } from "@/lib/shop";
+import Link from "next/link";
+import { indiaTime, listItems, servedAt } from "@/lib/shop";
 import { Basket } from "./Basket";
 import s from "./order.module.css";
 
@@ -14,6 +15,8 @@ export default async function OrderPage({ searchParams }: { searchParams: Promis
   } finally {
     db.close();
   }
+  const time = indiaTime();
+  const closed = items.filter((item) => !servedAt(item, time)).map((item) => item.id);
   const tableNo = Number(table) > 0 && Number(table) <= 200 ? Math.floor(Number(table)) : null;
 
   return (
@@ -26,7 +29,8 @@ export default async function OrderPage({ searchParams }: { searchParams: Promis
         </p>
         {error && <p className={s.err} role="alert">{error}</p>}
       </div>
-      <Basket items={items} table={tableNo} />
+      <p className={s.note}>Need a bake for a later day? <Link className={s.link} href="/demo/buco/order/preorder">Preorder from the bakehouse</Link>.</p>
+      <Basket items={items} table={tableNo} closed={closed} />
     </>
   );
 }

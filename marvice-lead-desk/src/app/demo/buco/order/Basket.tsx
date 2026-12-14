@@ -9,8 +9,13 @@ import s from "./order.module.css";
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 const MAX_QTY = 20;
 
-export function Basket({ items, table }: { items: ShopItem[]; table: number | null }) {
+export function Basket({ items, table, closed }: { items: ShopItem[]; table: number | null; closed: number[] }) {
   const [qty, setQty] = useState<Record<number, number>>({});
+  const [mods, setMods] = useState<Record<number, string[]>>({});
+  const toggle = (id: number, modifier: string) => setMods((all) => {
+    const now = all[id] ?? [];
+    return { ...all, [id]: now.includes(modifier) ? now.filter((m) => m !== modifier) : [...now, modifier] };
+  });
   const [mode, setMode] = useState<"DINE_IN" | "PICKUP">(table ? "DINE_IN" : "PICKUP");
 
   const categories = useMemo(() => [...new Set(items.map((i) => i.category))], [items]);
@@ -38,8 +43,15 @@ export function Basket({ items, table }: { items: ShopItem[]; table: number | nu
                     {rupees(item.pricePaise)}
                     <span data-source={item.priceSource}>{item.priceSource === "menu" ? "from BuCo.'s menu" : item.priceSource === "owner" ? "set by the outlet" : "sample"}</span>
                   </p>
+                  {qty[item.id] && item.modifiers.length > 0 ? (
+                    <div className={s.mods} role="group" aria-label={`Options for ${item.name} (sample)`}>
+                      {item.modifiers.map((m) => <button key={m} type="button" aria-pressed={mods[item.id]?.includes(m) ?? false} onClick={() => toggle(item.id, m)}>{m}</button>)}
+                    </div>
+                  ) : null}
                 </div>
-                {qty[item.id] ? (
+                {closed.includes(item.id) ? (
+                  <p className={s.closed}>Served {item.serveFrom} to {item.serveUntil}</p>
+                ) : qty[item.id] ? (
                   <div className={s.stepper}>
                     <button type="button" onClick={() => change(item.id, -1)} aria-label={`Remove one ${item.name}`}>−</button>
                     <span aria-live="polite">{qty[item.id]}</span>
@@ -60,11 +72,11 @@ export function Basket({ items, table }: { items: ShopItem[]; table: number | nu
           <form action={placeOrderAction} className={s.form}>
             <ul className={s.lines}>
               {chosen.map((i) => (
-                <li key={i.id}><span>{qty[i.id]} × {i.name}</span><span>{rupees(qty[i.id]! * i.pricePaise)}</span></li>
+                <li key={i.id}><span>{qty[i.id]} × {i.name}{mods[i.id]?.length ? ` (${mods[i.id]!.join(", ")})` : ""}</span><span>{rupees(qty[i.id]! * i.pricePaise)}</span></li>
               ))}
               <li className={s.total}><span>Total</span><span>{rupees(total)}</span></li>
             </ul>
-            <input type="hidden" name="items" value={JSON.stringify(chosen.map((i) => ({ id: i.id, qty: qty[i.id] })))} />
+            <input type="hidden" name="items" value={JSON.stringify(chosen.map((i) => ({ id: i.id, qty: qty[i.id], modifiers: mods[i.id] ?? [] })))} />
 
             <label>Name for the order<input name="name" required maxLength={40} autoComplete="given-name" placeholder="Any name works in the demo" /></label>
 

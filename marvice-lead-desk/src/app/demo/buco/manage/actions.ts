@@ -1,9 +1,11 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { openDb, type Db } from "@/lib/db";
 import { parseSheet } from "@/lib/importer";
 import { addSampleOrders, advanceOrder, clearOrders, importMenu, resetShop, setItem, type OrderStatus } from "@/lib/shop";
+import { advancePreorder } from "@/lib/shop-modules";
 import { clearPhotos, savePhotos } from "@/lib/shop-photos";
 
 const SHOP = "buco";
@@ -24,7 +26,19 @@ const back = (tab: string, message: { ok?: string; error?: string } = {}): never
 
 export async function advanceAction(form: FormData) {
   const result = withDb((db) => advanceOrder(db, SHOP, Number(form.get("id")), String(form.get("to")) as OrderStatus));
-  back("orders", result.ok ? {} : { error: result.error });
+  back(form.get("tab") === "kitchen" ? "kitchen" : "orders", result.ok ? {} : { error: result.error });
+}
+
+/** Demo only: remembers which staff role the reviewer wants to look through. It protects nothing. */
+export async function roleAction(form: FormData) {
+  const role = String(form.get("role"));
+  (await cookies()).set("buco_demo_role", ["owner", "manager", "counter"].includes(role) ? role : "owner", { path: BASE, sameSite: "lax", httpOnly: true });
+  back("orders");
+}
+
+export async function preorderStepAction(form: FormData) {
+  const result = withDb((db) => advancePreorder(db, SHOP, Number(form.get("id"))));
+  back("preorders", result.ok ? {} : { error: result.error });
 }
 
 export async function sampleOrdersAction() {
@@ -47,6 +61,8 @@ export async function itemAction(form: FormData) {
   const id = Number(form.get("id"));
   const result = withDb((db) => form.has("toggle")
     ? setItem(db, SHOP, id, { available: form.get("toggle") === "on" })
+    : form.has("modifiers")
+    ? setItem(db, SHOP, id, { modifiers: String(form.get("modifiers")), serveFrom: String(form.get("from") ?? ""), serveUntil: String(form.get("until") ?? "") })
     : setItem(db, SHOP, id, { pricePaise: Math.round(Number(form.get("price")) * 100) }));
   back("menu", result.ok ? { ok: "Menu updated." } : { error: result.error });
 }

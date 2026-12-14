@@ -84,7 +84,9 @@ A working demonstration of online ordering for the pitch. Nothing in it is real:
 | `/demo/buco/order?table=5` | Public | The same menu as opened from a table's QR code |
 | `/demo/buco/order/pay/<code>` | Public | Simulated payment step with a pass and a fail button |
 | `/demo/buco/order/<code>` | Public | Live order tracking: New, Preparing, Ready, Completed |
-| `/demo/buco/manage` | Public, by Yuvaraj's decision | Outlet dashboard: order board, totals and best sellers; menu with bulk upload; printable QR codes. The page says it is open only for the demo and would be a staff-only admin area when live |
+| `/demo/buco/manage` | Public, by Yuvaraj's decision | Outlet dashboard: order board, totals and best sellers; menu with bulk upload; printable QR codes. The page says it is open only for the demo and would be a staff-only admin area when live  Further tabs added 2026-12-14: Kitchen display, Preorders, Guests with a repeat-offer preview, Reports (by hour, dish, table, outlet, time to start, ratings), and a demo switch between Owner, Manager and Counter views. Dish options and serving hours are set on the Menu tab |
+| `/demo/buco/order/preorder` | Public | Bakehouse preorder for a later day. The advance is simulated; no phone number or payment detail is asked for |
+| `/demo/buco/manage/ticket/<code>` | Public | Printable kitchen slip for one demo order |
 | `/demo/buco/walkthrough` | Public, by Yuvaraj's decision (2026-12-14) | BuCo Table Ordering walkthrough for a prospect: a diner view and a staff view of one sample order for Table 07. State lives only in the reviewer's browser; it never touches the database, the ordering demo or any outside service. `node scripts/buco-walkthrough-pack.mjs` checks the flow in a browser and writes screenshots and a PDF product pack to `data/buco-walkthrough-pack/` |
 
 - **Prices:** only the Brekkie Bun price (₹350) was readable on BuCo.'s own menu in their reel. Every other price is a placeholder and is labelled "sample" on screen. Prices the outlet sets in the dashboard are labelled as such.
