@@ -18,7 +18,7 @@ const KEY_ID = env.RAZORPAY_KEY_ID || '', KEY_SECRET = env.RAZORPAY_KEY_SECRET |
 const WEBHOOK_SECRET = env.RAZORPAY_WEBHOOK_SECRET || '';
 const RZP_API = env.RAZORPAY_API_BASE || 'https://api.razorpay.com';
 const NOTIFY_WEBHOOK_URL = env.NOTIFY_WEBHOOK_URL || '';            // optional: n8n alert on each paid booking
-const ENDS_AT = new Date(env.OFFER_ENDS_AT || '2026-12-31T23:59:59+05:30');
+const ENDS_AT = new Date(env.OFFER_ENDS_AT || '2027-01-05T23:59:59+05:30');
 const PP_ID = env.PHONEPE_CLIENT_ID || '', PP_SECRET = env.PHONEPE_CLIENT_SECRET || '', PP_VERSION = env.PHONEPE_CLIENT_VERSION || '1';
 const PP_HOOK_USER = env.PHONEPE_WEBHOOK_USER || '', PP_HOOK_PASSWORD = env.PHONEPE_WEBHOOK_PASSWORD || '';
 const PP_SANDBOX = 'https://api-preprod.phonepe.com/apis/pg-sandbox';

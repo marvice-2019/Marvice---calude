@@ -20,7 +20,7 @@ Run locally: `PORT=4175 ADMIN_PASSWORD=dev npm start`, then open http://localhos
 | `PUBLIC_URL` | no | Default `https://offer.marvice.in`. Where PhonePe sends the customer back (`/paid`). |
 | `ADMIN_PASSWORD` | yes | Opens `/admin`. `ADMIN_USER` defaults to `marvice`. |
 | `DATA_DIR` | yes in Docker | Where `offer.db` lives. `/data` in Docker: mount a persistent volume there. |
-| `OFFER_ENDS_AT` | no | Default `2026-12-31T23:59:59+05:30`. Bookings close after this; balance payments still work. |
+| `OFFER_ENDS_AT` | no | Default `2027-01-05T23:59:59+05:30`. Bookings close after this; balance payments still work. |
 | `NOTIFY_WEBHOOK_URL` | no | Each paid booking and balance is POSTed here as JSON (for an n8n flow to WhatsApp, email or a sheet). |
 | `META_PIXEL_ID`, `GA4_ID` | no | Switch on the Meta Pixel and GA4 tags. Events: `InitiateCheckout`/`begin_checkout`, `Purchase`/`purchase`. |
 
