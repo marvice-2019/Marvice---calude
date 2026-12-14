@@ -1,6 +1,6 @@
 # offer.marvice.in
 
-Landing page for the Website Development + SEO Christmas offer (Rs 3,999 + GST). Customers pay Rs 999 + GST online to book a slot and Rs 3,000 + GST after their site is live. Plain HTML/CSS/JS served by a dependency-free Node 22 server with SQLite in `DATA_DIR` and Razorpay Standard Checkout, with PhonePe Standard Checkout as an optional second gateway.
+Landing page for the Website Development + SEO Christmas and New Year offer (Rs 3,999 + GST). Customers pay Rs 999 + GST online to book a slot and Rs 3,000 + GST after their site is live. Plain HTML/CSS/JS served by a dependency-free Node 22 server with SQLite in `DATA_DIR` and Razorpay Standard Checkout, with PhonePe Standard Checkout as an optional second gateway.
 
 Run locally: `PORT=4175 ADMIN_PASSWORD=dev npm start`, then open http://localhost:4175. Tests: `npm test` (the end-to-end test uses a stand-in for Razorpay, so it needs no keys).
 

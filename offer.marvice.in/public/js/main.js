@@ -3,7 +3,32 @@ import { wa, post, checkout, loadCheckout, showGateways, UNCONFIRMED } from './p
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sheet = $('#book'), form = $('#bookForm'), done = $('#bookDone'), msg = $('#bookMsg'), go = $('#bookGo');
+const steps = $$('[data-step]', form);
 let offer = null;
+
+function step(n, focus = true) {
+  steps.forEach(s => s.hidden = +s.dataset.step !== n);
+  $('#stepNo').textContent = `Step ${n} of 2`; $('#stepName').textContent = n === 1 ? 'Your details' : 'Your website';
+  $('#stepBar').style.width = n === 1 ? '50%' : '100%';
+  sheet.scrollTop = 0;
+  if (focus) $('input:not([tabindex="-1"]), select', steps[n - 1])?.focus();
+}
+
+// The server checks everything again. This only saves a round trip before the second step.
+function firstStepErrors() {
+  const v = n => form.elements[n].value.trim(), e = {};
+  if (v('name').length < 2) e.name = 'Please enter your name.';
+  if (!/^[6-9]\d{9}$/.test(v('phone').replace(/[\s\-().]/g, '').replace(/^(\+91|91|0)(?=\d{10}$)/, ''))) e.phone = 'Enter a 10-digit Indian mobile number.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) e.email = 'Enter a valid email address.';
+  if (v('business').length < 2) e.business = 'Please enter your business name.';
+  return e;
+}
+function next() {
+  const e = firstStepErrors();
+  showErrors(e);
+  if (Object.keys(e).length) return void $('.is-bad input', form)?.focus();
+  step(2);
+}
 
 const track = (fb, ga, data = {}) => { window.fbq?.('track', fb, data); window.gtag?.('event', ga, data); };
 
@@ -72,17 +97,24 @@ function openSheet() {
 
 $$('[data-book]').forEach(b => b.addEventListener('click', openSheet));
 $('[data-close]').addEventListener('click', () => sheet.close());
+$('#bookNext').addEventListener('click', next);
+$('#bookBack').addEventListener('click', () => step(1));
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });   // tap outside the sheet
 
 form.addEventListener('submit', async e => {
   e.preventDefault();
+  if (!steps[0].hidden) return next();                  // Enter on the first step moves on, it does not pay
   const body = Object.fromEntries(new FormData(form)); body.hide_name = form.elements.hide_name.checked;
   const label = go.textContent; let leaving = false;
   if (form.elements.gateway.closest('fieldset').hidden) delete body.gateway;   // no choice was offered: the server picks
   go.disabled = true; go.textContent = 'Opening secure payment…'; showErrors();
   try {
     const out = await post('/api/bookings', body);
-    if (!out.ok) { showErrors(out.errors || { form: 'Something went wrong. Please try again.' }); $('.is-bad input', form)?.focus(); return; }
+    if (!out.ok) {
+      const errs = out.errors || { form: 'Something went wrong. Please try again.' };
+      if (['name', 'phone', 'email', 'business'].some(k => errs[k])) step(1, false);
+      showErrors(errs); $('.is-bad input', form)?.focus(); return;
+    }
     if (out.redirect) { leaving = true; go.textContent = 'Taking you to PhonePe…'; return void (location.href = out.redirect); }
     if (!out.order) return;                              // nothing to pay
     sheet.close();                                       // Razorpay draws its own window; a modal sheet would sit on top of it

@@ -76,6 +76,7 @@ h3 { font: 700 1.0625rem/1.3 var(--body); }
 .ribbon { display: inline-flex; gap: .5em; align-items: center; background: linear-gradient(180deg, var(--red-hi), var(--red)); color: var(--gold-hi); font: 600 .95rem/1 var(--display); letter-spacing: .02em;
   padding: 9px 16px 10px; border-radius: 4px; box-shadow: 0 8px 20px -10px #000; margin-bottom: 22px; }
 .ribbon i { font-style: normal; opacity: .7; }
+@media (max-width: 480px) { .ribbon { font-size: .8rem; white-space: nowrap; } }
 h1 { font: 600 clamp(2.5rem, 9.5vw, 4rem)/1.04 var(--display); letter-spacing: -.025em; text-wrap: balance; }
 h1 em, .last h2 em { white-space: nowrap; font-style: italic; font-weight: 500; color: var(--gold); background: linear-gradient(180deg, var(--gold-hi), var(--gold)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-right: .06em; }
 .lede { margin-top: 20px; max-width: 34em; font-size: clamp(1.02rem, 2.4vw, 1.15rem); color: #f6eddcd9; }
@@ -241,6 +242,36 @@ details a { color: var(--red); font-weight: 600; }
 .bill { background: var(--cream); border-radius: 12px; padding: 6px 16px; margin-bottom: 14px; }
 .bill div { display: flex; justify-content: space-between; padding: 8px 0; font-size: .95rem; }
 .bill__total { border-top: 1px dashed #b9a688; font-weight: 800; font-size: 1.05rem !important; }
+.field select, .field textarea { width: 100%; min-height: 48px; padding: 0 14px; border: 1.5px solid #cdbda2; border-radius: 10px; background: #fff; font: inherit; font-size: 1rem; color: var(--ink); }
+.field textarea { padding: 10px 14px; resize: vertical; }
+.field select:focus, .field textarea:focus { outline: none; border-color: var(--gold-deep); box-shadow: 0 0 0 3px #c8985a40; }
+.hint { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+.steps { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: .875rem; color: var(--muted); margin: -8px 0 16px; }
+.steps b { color: var(--ink); }
+.steps__bar { flex: 1 0 100%; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.steps__bar i { display: block; height: 100%; width: 50%; background: var(--gold-deep); transition: width .25s; }
+.back { border: 0; background: none; padding: 6px 0; margin-bottom: 6px; font: inherit; font-size: .9rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.lede { font-size: .9rem; color: var(--muted); margin-bottom: 14px; }
+.pick { border: 0; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pick legend { font-size: .875rem; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.pick legend span { font-weight: 500; color: var(--muted); }
+.pick label { position: relative; cursor: pointer; }
+.pick input { position: absolute; opacity: 0; inset: 0; }
+.pick label span { display: grid; place-items: center; min-height: 46px; border: 1.5px solid #cdbda2; border-radius: 10px; background: #fff; font-size: .95rem; font-weight: 600; }
+.pick input:checked + span { border-color: var(--red); background: #fbeeee; color: var(--red); }
+.pick input:focus-visible + span { box-shadow: 0 0 0 3px #c8985a40; }
+.more { margin-bottom: 12px; }
+.more summary { font-size: .875rem; font-weight: 600; cursor: pointer; padding: 6px 0; }
+.more summary span { font-weight: 500; color: var(--muted); }
+.more .field { margin-top: 8px; }
+.sure { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; font-size: .85rem; color: var(--muted); }
+.sure li { position: relative; padding-left: 26px; }
+.sure li::before { content: '✓'; position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: #1f6b3a; color: #fff; font-size: .7rem; font-weight: 700; }
+.help { font-size: .85rem; color: var(--muted); text-align: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.help a { color: #12683c; font-weight: 700; }
+.wa { position: fixed; right: 16px; bottom: calc(var(--dock) + 16px + env(safe-area-inset-bottom)); z-index: 14; display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 999px; background: #25d366; color: #06301a; font-size: .9rem; font-weight: 700; text-decoration: none; box-shadow: 0 6px 20px #0000003d; }
+.wa:hover { filter: brightness(1.05); }
+@media (max-width: 420px) { .wa span { display: none; } .wa { padding: 14px; } }
 .gate { border: 0; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .gate[hidden] { display: none; }
 .gate legend { font-size: .875rem; font-weight: 600; margin-bottom: 6px; padding: 0; }

@@ -162,7 +162,7 @@ test('balance: paid through the booking link, only once the slot is booked', asy
 test('the 21st booking opens batch 2, and a refund frees the count', async () => {
   for (let n = 4; n <= 20; n++) await book(n);
   assert.deepEqual((await call('GET', '/api/offer')).body.batch, { number: 2, size: 20, filled: 0, left: 20 });
-  const b21 = await book(21);
+  const b21 = await book(21, { category: 'Clinic or health', has_domain: 'yes', link: 'rk.in', notes: 'Need booking form' });
   assert.equal(b21.slot_no, 21); assert.equal(b21.batch, 2);
   const offer = (await call('GET', '/api/offer')).body;
   assert.equal(offer.booked, 21); assert.deepEqual(offer.batch, { number: 2, size: 20, filled: 1, left: 19 });
@@ -170,6 +170,7 @@ test('the 21st booking opens batch 2, and a refund frees the count', async () =>
 
   const admin = { Authorization: 'Basic ' + Buffer.from('marvice:staffpw').toString('base64') };
   const row = (await call('GET', '/api/admin/bookings', undefined, admin)).body.bookings.find(b => b.slot_no === 21);
+  assert.deepEqual([row.category, row.has_domain, row.link, row.notes], ['Clinic or health', 'yes', 'rk.in', 'Need booking form'], 'the website details reach the staff page');
   await call('POST', `/api/admin/bookings/${row.id}/status`, { status: 'refunded' }, admin);
   assert.equal((await call('GET', '/api/offer')).body.booked, 20);
 });

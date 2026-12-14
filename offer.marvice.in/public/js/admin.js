@@ -26,7 +26,7 @@ function actions(b) {
     box.append(el('a', { href: `https://wa.me/91${b.phone}?text=${encodeURIComponent(balanceMsg(b))}`, target: '_blank', rel: 'noopener', textContent: 'WhatsApp the link' }));
     btn('Balance paid offline', () => setStatus(b, 'completed', `Mark ${b.business} as paid in full? Use this only for money received outside this page.`));
   }
-  if (b.status !== 'pending' && b.status !== 'refunded') btn('Mark refunded', () => setStatus(b, 'refunded', `Mark ${b.business} as refunded? This frees the slot count. Send the refund itself from the Razorpay dashboard.`));
+  if (b.status !== 'pending' && b.status !== 'refunded') btn('Mark refunded', () => setStatus(b, 'refunded', `Mark ${b.business} as refunded? This frees the slot count. Send the refund itself from the Razorpay or PhonePe dashboard.`));
   return box;
 }
 
@@ -40,7 +40,8 @@ function render() {
   $('rows').replaceChildren(...list.map(b => el('tr', {},
     el('td', {}, el('b', { textContent: b.slot_no ?? '' }), el('div', { className: 'muted', textContent: b.ref })),
     el('td', { textContent: when(b.booked_at || b.created_at) }),
-    el('td', {}, el('b', { textContent: b.business }), el('div', { textContent: b.name }), el('div', { className: 'muted', textContent: [b.city, b.hide_name ? 'name hidden' : ''].filter(Boolean).join(' · ') })),
+    el('td', {}, el('b', { textContent: b.business }), el('div', { textContent: b.name }), el('div', { className: 'muted', textContent: [b.city, b.category, b.has_domain && `domain: ${b.has_domain}`, b.hide_name ? 'name hidden' : ''].filter(Boolean).join(' · ') }),
+      el('div', { className: 'muted', textContent: [b.link, b.notes].filter(Boolean).join(' · ') })),
     el('td', {}, el('a', { href: `https://wa.me/91${b.phone}`, target: '_blank', rel: 'noopener', textContent: b.phone }), el('div', { className: 'muted', textContent: b.email })),
     el('td', { textContent: b.gstin }),
     el('td', {}, el('span', { className: `pill ${b.status}`, textContent: b.status })),
@@ -57,7 +58,7 @@ async function load() {
 
 $('showPending').addEventListener('change', render);
 $('csv').addEventListener('click', () => {
-  const cols = ['slot_no', 'ref', 'status', 'booked_at', 'name', 'business', 'phone', 'email', 'city', 'gstin'];
+  const cols = ['slot_no', 'ref', 'status', 'booked_at', 'name', 'business', 'phone', 'email', 'city', 'gstin', 'category', 'has_domain', 'link', 'notes'];
   const cell = v => `"${String(v ?? '').replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`;   // quote, and stop spreadsheet formulas
   const lines = [[...cols, 'paid_incl_gst', 'payment_ids'].join(','), ...data.bookings.filter(b => b.status !== 'pending')
     .map(b => [...cols.map(c => cell(b[c])), cell(paidTotal(b) / 100), cell(b.payments.map(p => p.payment_id).join(' '))].join(','))];

@@ -30,6 +30,8 @@ export function normalizePhone(raw) {
   return /^[6-9]\d{9}$/.test(d) ? d : null;
 }
 
+export const CATEGORIES = ['Shop or retail', 'Restaurant or food', 'Clinic or health', 'Salon or beauty', 'Professional services', 'Education or coaching', 'Real estate or construction', 'Manufacturing or trading', 'Something else'];
+
 export function validateBooking(input) {
   const errors = {}, b = input && typeof input === 'object' ? input : {};
   if (clean(b.website, 200)) return { ok: false, bot: true, errors: { form: 'Rejected.' } };   // honeypot
@@ -51,8 +53,13 @@ export function validateBooking(input) {
   const gstin = clean(b.gstin, 15).toUpperCase();
   if (gstin && !/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(gstin)) errors.gstin = 'That GSTIN does not look right. Leave it blank if unsure.';
 
+  // Details that help us start the website sooner. All optional: a missing one never blocks a booking.
+  const category = CATEGORIES.includes(b.category) ? b.category : '';
+  const has_domain = ['yes', 'no', 'unsure'].includes(b.has_domain) ? b.has_domain : '';
+  const link = clean(b.link, 200), notes = clean(b.notes, 500);
+
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, value: { name, business, phone, email, city, gstin, hide_name: b.hide_name === true ? 1 : 0 } };
+  return { ok: true, value: { name, business, phone, email, city, gstin, category, has_domain, link, notes, hide_name: b.hide_name === true ? 1 : 0 } };
 }
 
 const hmac = (text, secret) => crypto.createHmac('sha256', secret).update(text).digest('hex');

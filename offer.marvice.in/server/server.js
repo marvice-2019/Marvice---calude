@@ -56,13 +56,15 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_pay_booking ON payments (booking_id);
   CREATE INDEX IF NOT EXISTS idx_book_status ON bookings (status, booked_at);
 `);
+for (const col of ['category', 'has_domain', 'link', 'notes'])                // added after launch: bring an older database up to date
+  if (!db.prepare('PRAGMA table_info(bookings)').all().some(c => c.name === col)) db.exec(`ALTER TABLE bookings ADD COLUMN ${col} TEXT NOT NULL DEFAULT ''`);
 const HELD = "('booked','delivered','completed')";                   // statuses that hold a slot
 const q = {
   byPhone: db.prepare('SELECT * FROM bookings WHERE phone=?'),
   byRef: db.prepare('SELECT * FROM bookings WHERE ref=?'),
   byId: db.prepare('SELECT * FROM bookings WHERE id=?'),
-  insert: db.prepare('INSERT INTO bookings (ref, name, business, phone, email, city, gstin, hide_name) VALUES (?,?,?,?,?,?,?,?)'),
-  update: db.prepare('UPDATE bookings SET name=?, business=?, email=?, city=?, gstin=?, hide_name=MAX(hide_name, ?) WHERE id=?'),
+  insert: db.prepare('INSERT INTO bookings (ref, name, business, phone, email, city, gstin, category, has_domain, link, notes, hide_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'),
+  update: db.prepare('UPDATE bookings SET name=?, business=?, email=?, city=?, gstin=?, category=?, has_domain=?, link=?, notes=?, hide_name=MAX(hide_name, ?) WHERE id=?'),
   confirm: db.prepare(`UPDATE bookings SET status='booked', booked_at=${NOW}, slot_no=(SELECT COALESCE(MAX(slot_no),0)+1 FROM bookings) WHERE id=? AND status='pending'`),
   complete: db.prepare("UPDATE bookings SET status='completed' WHERE id=? AND status IN ('booked','delivered')"),
   setStatus: db.prepare("UPDATE bookings SET status=? WHERE id=? AND status<>'pending'"),
@@ -191,7 +193,7 @@ function settle(orderId, paymentId, paidPaise) {
   if (fresh) {
     console.log(JSON.stringify({ event: `${pay.kind}_paid`, ref: booking.ref, slot_no: booking.slot_no, order_id: orderId, payment_id: paymentId, amount_paise: pay.amount_paise }));
     notify({ event: `${pay.kind}_paid`, ref: booking.ref, slot_no: booking.slot_no, name: booking.name, business: booking.business, phone: booking.phone,
-      email: booking.email, city: booking.city, gstin: booking.gstin, amount_paise: pay.amount_paise, payment_id: paymentId });
+      email: booking.email, city: booking.city, gstin: booking.gstin, category: booking.category, has_domain: booking.has_domain, link: booking.link, notes: booking.notes, amount_paise: pay.amount_paise, payment_id: paymentId });
   }
   return { booking, kind: pay.kind };
 }
@@ -251,8 +253,8 @@ async function route(req, res) {
     const b = v.value, existing = q.byPhone.get(b.phone);
     if (existing && existing.status !== 'pending')
       return json(res, 409, { ok: false, errors: { phone: 'This number already has a booking. Message us on WhatsApp if you need help.' } });
-    if (existing) q.update.run(b.name, b.business, b.email, b.city, b.gstin, b.hide_name, existing.id);
-    else q.insert.run(newRef(), b.name, b.business, b.phone, b.email, b.city, b.gstin, b.hide_name);
+    if (existing) q.update.run(b.name, b.business, b.email, b.city, b.gstin, b.category, b.has_domain, b.link, b.notes, b.hide_name, existing.id);
+    else q.insert.run(newRef(), b.name, b.business, b.phone, b.email, b.city, b.gstin, b.category, b.has_domain, b.link, b.notes, b.hide_name);
     return json(res, 201, { ok: true, ...(await createOrder(q.byPhone.get(b.phone), 'booking', input.gateway)) });
   }
 

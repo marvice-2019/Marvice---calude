@@ -33,7 +33,7 @@ test('phone accepts Indian mobiles in common formats', () => {
 
 test('booking form: good input passes, bad input names each field', () => {
   const good = validateBooking({ name: ' Ravi Kumar ', business: 'RK Traders', phone: '+91 98765 43210', email: 'Ravi@Example.com', city: 'Chennai', gstin: '33abcde1234f1z5', hide_name: true });
-  assert.deepEqual(good, { ok: true, value: { name: 'Ravi Kumar', business: 'RK Traders', phone: '9876543210', email: 'ravi@example.com', city: 'Chennai', gstin: '33ABCDE1234F1Z5', hide_name: 1 } });
+  assert.deepEqual(good, { ok: true, value: { name: 'Ravi Kumar', business: 'RK Traders', phone: '9876543210', email: 'ravi@example.com', city: 'Chennai', gstin: '33ABCDE1234F1Z5', category: '', has_domain: '', link: '', notes: '', hide_name: 1 } });
 
   const bad = validateBooking({ name: 'R', business: '', phone: '123', email: 'nope', gstin: 'XYZ' });
   assert.equal(bad.ok, false);
@@ -42,6 +42,10 @@ test('booking form: good input passes, bad input names each field', () => {
   assert.equal(validateBooking({ name: 'Ravi', business: 'RK', phone: '9876543210', email: 'a@b.co' }).value.hide_name, 0);
   assert.equal(validateBooking({ website: 'http://spam' }).bot, true);
   assert.equal(validateBooking(null).ok, false);
+  const more = validateBooking({ name: 'Ravi', business: 'RK', phone: '9876543210', email: 'a@b.co', category: 'Restaurant or food', has_domain: 'no', link: ' instagram.com/rk ', notes: 'Menu\n and  map' }).value;
+  assert.deepEqual([more.category, more.has_domain, more.link, more.notes], ['Restaurant or food', 'no', 'instagram.com/rk', 'Menu and map']);
+  const odd = validateBooking({ name: 'Ravi', business: 'RK', phone: '9876543210', email: 'a@b.co', category: '<script>', has_domain: 'maybe', notes: 'x'.repeat(900) }).value;
+  assert.deepEqual([odd.category, odd.has_domain, odd.link, odd.notes.length], ['', '', '', 500]);
 });
 
 test('payment signature: only the right secret, order and payment pass', () => {
