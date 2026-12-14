@@ -26,6 +26,9 @@ const PP = env.PHONEPE_API_BASE ? { auth: `${env.PHONEPE_API_BASE}/v1/oauth/toke
   : env.PHONEPE_ENV === 'sandbox' ? { auth: `${PP_SANDBOX}/v1/oauth/token`, pg: PP_SANDBOX }
   : { auth: 'https://api.phonepe.com/apis/identity-manager/v1/oauth/token', pg: 'https://api.phonepe.com/apis/pg' };
 const PUBLIC_URL = (env.PUBLIC_URL || 'https://offer.marvice.in').replace(/\/$/, '');
+const META_PIXEL = /^\d{5,20}$/.test(env.META_PIXEL_ID || '') ? env.META_PIXEL_ID : '';
+const META_TOKEN = env.META_CAPI_TOKEN || '';                       // optional: also report each paid booking to Meta from the server
+const META_API = env.META_API_BASE || 'https://graph.facebook.com';
 const GATEWAYS = [...(KEY_ID && KEY_SECRET ? ['razorpay'] : []), ...(PP_ID && PP_SECRET ? ['phonepe'] : [])];
 const PAY_ON = GATEWAYS.length > 0;
 if (Number.isNaN(ENDS_AT.getTime())) throw new Error('OFFER_ENDS_AT is not a valid date');
@@ -56,7 +59,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_pay_booking ON payments (booking_id);
   CREATE INDEX IF NOT EXISTS idx_book_status ON bookings (status, booked_at);
 `);
-for (const col of ['category', 'has_domain', 'link', 'notes'])                // added after launch: bring an older database up to date
+for (const col of ['category', 'has_domain', 'link', 'notes', 'fbp', 'fbc', 'client_ip', 'client_ua'])               // added after launch: bring an older database up to date
   if (!db.prepare('PRAGMA table_info(bookings)').all().some(c => c.name === col)) db.exec(`ALTER TABLE bookings ADD COLUMN ${col} TEXT NOT NULL DEFAULT ''`);
 const HELD = "('booked','delivered','completed')";                   // statuses that hold a slot
 const q = {
@@ -68,6 +71,7 @@ const q = {
   confirm: db.prepare(`UPDATE bookings SET status='booked', booked_at=${NOW}, slot_no=(SELECT COALESCE(MAX(slot_no),0)+1 FROM bookings) WHERE id=? AND status='pending'`),
   complete: db.prepare("UPDATE bookings SET status='completed' WHERE id=? AND status IN ('booked','delivered')"),
   setStatus: db.prepare("UPDATE bookings SET status=? WHERE id=? AND status<>'pending'"),
+  seen: db.prepare('UPDATE bookings SET fbp=?, fbc=?, client_ip=?, client_ua=? WHERE id=?'),
   count: db.prepare(`SELECT COUNT(*) AS n FROM bookings WHERE status IN ${HELD}`),
   recent: db.prepare(`SELECT name, city, hide_name, booked_at FROM bookings WHERE status IN ${HELD} ORDER BY slot_no DESC LIMIT 12`),
   all: db.prepare('SELECT * FROM bookings ORDER BY id DESC LIMIT 2000'),
@@ -96,7 +100,7 @@ function sendFile(req, res, file, cache) {
 
 // Ad tracking is switched on by env, so no tag ships until the IDs are real.
 function tracking() {
-  const pixel = /^\d{5,20}$/.test(env.META_PIXEL_ID || '') ? env.META_PIXEL_ID : '', ga = /^G-[A-Z0-9]{4,16}$/.test(env.GA4_ID || '') ? env.GA4_ID : '';
+  const pixel = META_PIXEL, ga = /^G-[A-Z0-9]{4,16}$/.test(env.GA4_ID || '') ? env.GA4_ID : '';
   const gtm = /^GTM-[A-Z0-9]{4,12}$/.test(env.GTM_ID || '') ? env.GTM_ID : '';
   let out = '';
   if (gtm) out += `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtm}');</script>`;
@@ -149,6 +153,23 @@ function notify(row) {
     .catch(e => console.error(`notify webhook failed for ${row.ref}: ${e.message}`));
 }
 
+// Meta Conversions API: the same Purchase the browser reports, sent from here so ad blockers and closed tabs do not lose it.
+// The booking reference is the event ID on both sides, which is how Meta counts the pair as one sale.
+const sha256 = v => crypto.createHash('sha256').update(v).digest('hex');
+const fbCookie = (req, name) => /^fb\.[\w.-]{1,300}$/.exec(new RegExp(`(?:^|; )${name}=([^;]*)`).exec(req.headers.cookie || '')?.[1] || '')?.[0] || '';
+function reportPurchase(booking) {
+  if (!META_PIXEL || !META_TOKEN) return;
+  const user = { em: [sha256(booking.email.trim().toLowerCase())], ph: [sha256(`91${booking.phone}`)], client_ip_address: booking.client_ip,
+    client_user_agent: booking.client_ua, fbp: booking.fbp, fbc: booking.fbc };
+  for (const k of Object.keys(user)) if (!user[k]) delete user[k];
+  const event = { event_name: 'Purchase', event_time: Math.floor(Date.now() / 1000), event_id: booking.ref, action_source: 'website', event_source_url: `${PUBLIC_URL}/`,
+    user_data: user, custom_data: { currency: 'INR', value: PRICE.booking / 100, order_id: booking.ref } };
+  fetch(`${META_API}/v26.0/${META_PIXEL}/events?access_token=${encodeURIComponent(META_TOKEN)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({ data: [event], ...(env.META_TEST_EVENT_CODE ? { test_event_code: env.META_TEST_EVENT_CODE } : {}) }) })
+    .then(async r => { if (!r.ok) console.error(`meta purchase event refused for ${booking.ref}: ${r.status} ${(await r.text()).slice(0, 300)}`); else console.log(JSON.stringify({ event: 'meta_purchase_sent', ref: booking.ref })); })
+    .catch(e => console.error(`meta purchase event failed for ${booking.ref}: ${e.name}`));      // never the message: it can carry the request address, which holds the token
+}
+
 const amounts = kind => ({ base: PRICE[kind], gst: gstOn(PRICE[kind]), total: withGst(PRICE[kind]) });
 
 function offerState() {
@@ -196,6 +217,7 @@ function settle(orderId, paymentId, paidPaise) {
     console.log(JSON.stringify({ event: `${pay.kind}_paid`, ref: booking.ref, slot_no: booking.slot_no, order_id: orderId, payment_id: paymentId, amount_paise: pay.amount_paise }));
     notify({ event: `${pay.kind}_paid`, ref: booking.ref, slot_no: booking.slot_no, name: booking.name, business: booking.business, phone: booking.phone,
       email: booking.email, city: booking.city, gstin: booking.gstin, category: booking.category, has_domain: booking.has_domain, link: booking.link, notes: booking.notes, amount_paise: pay.amount_paise, payment_id: paymentId });
+    if (pay.kind === 'booking') reportPurchase(booking);
   }
   return { booking, kind: pay.kind };
 }
@@ -257,7 +279,9 @@ async function route(req, res) {
       return json(res, 409, { ok: false, errors: { phone: 'This number already has a booking. Message us on WhatsApp if you need help.' } });
     if (existing) q.update.run(b.name, b.business, b.email, b.city, b.gstin, b.category, b.has_domain, b.link, b.notes, b.hide_name, existing.id);
     else q.insert.run(newRef(), b.name, b.business, b.phone, b.email, b.city, b.gstin, b.category, b.has_domain, b.link, b.notes, b.hide_name);
-    return json(res, 201, { ok: true, ...(await createOrder(q.byPhone.get(b.phone), 'booking', input.gateway)) });
+    const booking = q.byPhone.get(b.phone);
+    if (META_TOKEN) q.seen.run(fbCookie(req, '_fbp'), fbCookie(req, '_fbc'), clientIp(req) || '', str(req.headers['user-agent']), booking.id);   // what Meta matches the sale to an ad click with
+    return json(res, 201, { ok: true, ...(await createOrder(booking, 'booking', input.gateway)) });
   }
 
   if (p === '/api/payments/verify' && req.method === 'POST') {

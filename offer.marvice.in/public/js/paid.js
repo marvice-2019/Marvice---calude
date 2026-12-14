@@ -21,7 +21,7 @@ function paid(p) {
   $('done').hidden = false; $('done').focus();
   if (booking && !sessionStorage.getItem(order)) {         // count the sale once, even if the page is reloaded
     sessionStorage.setItem(order, '1');
-    window.fbq?.('track', 'Purchase', { value: 999, currency: 'INR' });
+    window.fbq?.('track', 'Purchase', { value: 999, currency: 'INR' }, { eventID: p.ref });   // same ID as the server's report, so Meta counts one sale
     window.gtag?.('event', 'purchase', { value: 999, currency: 'INR', transaction_id: p.ref });
   }
 }

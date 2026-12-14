@@ -129,7 +129,8 @@ form.addEventListener('submit', async e => {
     $('#doneRef').textContent = paid.ref;
     $('#doneWa').href = wa(`Hi Marvice, I have booked a slot in the Website + SEO offer. My booking reference is ${paid.ref}. Here is my content:`);
     form.hidden = true; done.hidden = false; done.focus();
-    track('Purchase', 'purchase', { value: 999, currency: 'INR', transaction_id: paid.ref });
+    window.fbq?.('track', 'Purchase', { value: 999, currency: 'INR' }, { eventID: paid.ref });   // same ID as the server's report, so Meta counts one sale
+    window.gtag?.('event', 'purchase', { value: 999, currency: 'INR', transaction_id: paid.ref });
     refresh();
   } catch { showErrors({ form: 'We could not reach the server. Check your connection and try again.' }); if (!sheet.open) sheet.showModal(); }
   finally { if (!leaving) { go.disabled = false; go.textContent = label; } }

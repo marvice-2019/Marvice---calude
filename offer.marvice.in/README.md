@@ -23,6 +23,8 @@ Run locally: `PORT=4175 ADMIN_PASSWORD=dev npm start`, then open http://localhos
 | `OFFER_ENDS_AT` | no | Default `2027-01-05T23:59:59+05:30`. Bookings close after this; balance payments still work. |
 | `NOTIFY_WEBHOOK_URL` | no | Each paid booking and balance is POSTed here as JSON (for an n8n flow to WhatsApp, email or a sheet). |
 | `META_PIXEL_ID`, `GA4_ID`, `GTM_ID` | no | Switch on the Meta Pixel, GA4 and a Google Tag Manager container (`GTM-XXXXXXX`). Do not add the Meta Pixel inside GTM as well, or events count twice. Events: `InitiateCheckout`/`begin_checkout`, `Purchase`/`purchase`. |
+| `META_CAPI_TOKEN` | no | Secret. A Conversions API access token for the pixel (Events Manager → Settings → Conversions API → Generate access token). With it and `META_PIXEL_ID` set, each paid booking is also reported to Meta from the server as a `Purchase` (₹999, event ID = booking reference, email and phone hashed). The browser sends the same event ID, so Meta counts one sale. Balance payments are not reported. |
+| `META_TEST_EVENT_CODE` | no | Only while testing: the code from Events Manager → Test events, so server events show there. Remove it afterwards, or real sales are treated as tests. |
 
 In the Razorpay dashboard keep payment capture on Automatic.
 

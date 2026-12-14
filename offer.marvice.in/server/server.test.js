@@ -241,6 +241,42 @@ test('with only PhonePe keys, booking goes to PhonePe without being asked', asyn
   } finally { ({ dir, base } = saved); fs.rmSync(d2, { recursive: true, force: true }); }
 });
 
+test('Meta Conversions API: one Purchase per paid booking, with the booking reference as its ID and hashed contact details', async () => {
+  const sha = v => crypto.createHash('sha256').update(v).digest('hex'), got = [];
+  const meta = http.createServer((req, res) => {
+    let raw = ''; req.on('data', c => raw += c); req.on('end', () => { got.push({ url: req.url, body: JSON.parse(raw) }); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"events_received":1}'); });
+  });
+  const metaBase = `http://127.0.0.1:${await listen(meta)}`;
+  const d2 = fs.mkdtempSync(path.join(os.tmpdir(), 'offer-test-')), saved = { dir, base };
+  let child;
+  try {
+    dir = d2;
+    ({ child, base } = await start({ ...PP_ENV(), OFFER_ENDS_AT: '2099-01-01T00:00:00Z', META_PIXEL_ID: '123456789', META_CAPI_TOKEN: 'tok_meta', META_API_BASE: metaBase, META_TEST_EVENT_CODE: 'TEST1' }));
+    const created = await call('POST', '/api/bookings', person(1), { 'X-Forwarded-For': '203.0.113.7', 'User-Agent': 'TestBrowser/1', Cookie: '_ga=x; _fbp=fb.1.1700000000000.123; _fbc=fb.1.1700000000000.AbC-d_e' });
+    const id = ppOrder(created.body.redirect);
+    assert.equal(got.length, 0, 'nothing is sent before the money arrives');
+    pp.orders.get(id).state = 'COMPLETED';
+    const done = (await call('GET', `/api/payments/phonepe/${id}`)).body;
+    await call('GET', `/api/payments/phonepe/${id}`);                          // asking again must not send a second event
+    const bal = ppOrder((await call('POST', `/api/bookings/${done.ref}/balance`, { gateway: 'phonepe' })).body.redirect);
+    pp.orders.get(bal).state = 'COMPLETED';
+    assert.equal((await call('GET', `/api/payments/phonepe/${bal}`)).body.kind, 'balance');
+    for (let i = 0; i < 40 && !got.length; i++) await new Promise(r => setTimeout(r, 50));
+    await new Promise(r => setTimeout(r, 200));
+    assert.equal(got.length, 1, 'the booking payment is the only Purchase');
+    assert.equal(got[0].url, '/v26.0/123456789/events?access_token=tok_meta');
+    assert.equal(got[0].body.test_event_code, 'TEST1');
+    const [e] = got[0].body.data;
+    assert.equal(e.event_name, 'Purchase'); assert.equal(e.event_id, done.ref); assert.equal(e.action_source, 'website');
+    assert.equal(e.event_source_url, 'https://offer.test/');
+    assert.ok(Math.abs(e.event_time - Date.now() / 1000) < 60);
+    assert.deepEqual(e.custom_data, { currency: 'INR', value: 999, order_id: done.ref });
+    assert.deepEqual(e.user_data, { em: [sha('ravi1@example.com')], ph: [sha('919876510001')], client_ip_address: '203.0.113.7', client_user_agent: 'TestBrowser/1',
+      fbp: 'fb.1.1700000000000.123', fbc: 'fb.1.1700000000000.AbC-d_e' });
+    assert.equal(JSON.stringify(got[0].body).includes('ravi1@example.com'), false, 'the email never leaves unhashed');
+  } finally { child?.kill(); meta.close(); ({ dir, base } = saved); fs.rmSync(d2, { recursive: true, force: true }); }
+});
+
 test('one connection cannot flood the booking form', async () => {
   const from = { 'X-Forwarded-For': '10.9.9.9' }, codes = [];
   for (let i = 0; i < 22; i++) codes.push((await call('POST', '/api/bookings', { name: 'x' }, from)).status);
