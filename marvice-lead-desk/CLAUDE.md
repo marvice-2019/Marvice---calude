@@ -88,6 +88,7 @@ These rules apply to every session in this folder. The repository-root `CLAUDE.m
 | BuCo. is a historical fixture with no email or phone; the Ad Library hit and the missing preorder route are Not verified | `db/prospects/buco.json` | `tests/db.test.ts`, `tests/queue.test.ts` |
 | Demo orders are priced from the menu table, payment is simulated, only one BuCo. price is marked real | `src/lib/shop.ts`, `db/migrations/004_shop.sql` | `tests/shop.test.ts` |
 | The table-ordering walkthrough keeps its sample order in the browser only: no database, server action or network call, and no prices | `src/lib/walkthrough.ts`, `src/app/demo/buco/walkthrough/` | `tests/walkthrough.test.ts`, `scripts/buco-walkthrough-pack.mjs` |
+| The module pick-list quotes no price, duration or result, links only built screens, and keeps ticks in the browser | `src/lib/pick-list.ts`, `src/app/demo/buco/modules/` | `tests/pick-list.test.ts` |
 | Demo modules send and collect nothing real: WhatsApp updates and offers are previews, ratings route nowhere, preorder advances are simulated, no phone number is stored, staff roles only hide tabs | `src/lib/shop-modules.ts`, `db/migrations/005_shop_modules.sql` | `tests/shop-modules.test.ts` |
 | Uploaded menu photos must be plain image names | `src/lib/shop-photos.ts` | `tests/shop.test.ts` |
 | No unauthenticated remote access; only the concept site is public | `src/lib/access.ts`, `src/proxy.ts` | `tests/access.test.ts` |

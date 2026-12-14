@@ -78,6 +78,7 @@ export default async function WalkthroughPage({ searchParams }: { searchParams: 
             <p>Table ordering is one part. The pack covers the website, online ordering and the outlet dashboard as well.</p>
             <nav>
               <a href="/demo/buco/BuCo-direct-ordering-product-pack.pdf" download>Download the product pack (PDF)</a>
+              <Link href="/demo/buco/modules">Choose your modules</Link>
               <Link href="/demo/buco">Concept website</Link>
               <Link href="/demo/buco/order">Online ordering demo</Link>
               <Link href="/demo/buco/manage">Outlet dashboard demo</Link>

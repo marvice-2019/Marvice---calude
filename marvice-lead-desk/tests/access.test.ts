@@ -21,7 +21,7 @@ describe("access", () => {
   });
 
   it("opens only the concept site to the public once a login is set, and keeps every desk screen locked", () => {
-    for (const path of ["/demo/buco", "/demo/buco/order", "/demo/buco/manage", "/demo/buco/walkthrough", "/demo/buco/plate.jpg", "/_next/static/chunks/a.js"]) {
+    for (const path of ["/demo/buco", "/demo/buco/order", "/demo/buco/manage", "/demo/buco/walkthrough", "/demo/buco/modules", "/demo/buco/plate.jpg", "/_next/static/chunks/a.js"]) {
       expect(checkAccess("buco.marvice.tech", null, "test-only", path)).toBe("ALLOW");
     }
     expect(checkAccess("buco.marvice.tech", null, "test-only", "/")).toBe("SHOW_DEMO");

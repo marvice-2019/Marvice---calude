@@ -62,12 +62,15 @@ await desk.screenshot({ path: file("27-dashboard-qr.png") });
 /* The pack */
 const img = (name) => pathToFileURL(file(name)).href;
 const font = (pkg, name) => pathToFileURL(path.join(ROOT, "node_modules", "@fontsource-variable", pkg, "files", name)).href;
-const PAGES = 8;
+const PAGES = 9;
 let n = 0;
 const page = (tag, title, body, note, cls = "") =>
   `<section class="${cls}">${tag ? `<p class="tag">${tag}</p>` : ""}${title ? `<h2>${title}</h2>` : ""}${body}<footer><span>${note}</span><span>${++n} / ${PAGES}</span></footer></section>`;
 const list = (title, points) => `<div class="card"><h3>${title}</h3><ul>${points.map((p) => `<li>${p}</li>`).join("")}</ul></div>`;
 const shot = (name, title, text) => `<div><b>${title}</b><p>${text}</p><img src="${img(name)}"></div>`;
+
+const { GROUPS } = await import(pathToFileURL(path.join(ROOT, "src/lib/pick-list.ts")).href);
+const picks = GROUPS.map((g) => `<div class="picks"><h3>${g.title}</h3><p class="soft small">${g.note}</p><ul>${g.modules.map((m) => `<li><i></i><span><b>${m.name}</b> ${m.what}</span></li>`).join("")}</ul></div>`).join("");
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: Fraunces; src: url("${font("fraunces", "fraunces-latin-opsz-normal.woff2")}"); font-weight: 100 900; }
@@ -93,6 +96,7 @@ footer { margin-top: auto; padding-top: 4mm; border-top: 1px solid rgba(43,26,18
 .chips { display: flex; flex-wrap: wrap; gap: 2mm; margin-top: 2mm; } .chips span { border: 1px dashed rgba(43,26,18,.35); border-radius: 99px; padding: 1.2mm 3.5mm; font-size: 9.5pt; color: #6a5548; }
 table { width: 100%; border-collapse: collapse; font-size: 10pt; } th, td { text-align: left; vertical-align: top; padding: 2.4mm 3mm 2.4mm 0; border-top: 1px solid rgba(43,26,18,.16); } th { font-size: 8pt; letter-spacing: .12em; text-transform: uppercase; color: #6a5548; border-top: 0; } td:first-child { font-weight: 600; width: 40mm; }
 .mt { margin-top: 7mm; }
+.picks { margin-bottom: 4mm; } .picks h3 { margin-bottom: 0; } .small { font-size: 8.5pt; } .picks ul { margin-top: 1.5mm; columns: 2; column-gap: 7mm; } .picks li { list-style: none; display: flex; gap: 2.5mm; font-size: 8.8pt; line-height: 1.35; padding: 1.2mm 0; break-inside: avoid; } .picks li b { display: block; font-size: 9.5pt; } .picks i { flex: none; width: 3.6mm; height: 3.6mm; border: 1px solid #2b1a12; border-radius: 0.8mm; margin-top: 0.6mm; }
 </style></head><body>
 ${page("", "", `
   <p class="tag"><span class="pill">Product pack · Concept demo · Sample data only</span></p>
@@ -108,7 +112,7 @@ ${page("Overview", "Four parts, one system", `
     ${list("3 · Table QR ordering", ["A QR on each table opens the menu for that table", "Dish, modifiers and quantity from the seat", "The guest sees Acknowledged, Preparing, Ready"])}
     ${list("4 · Outlet dashboard", ["Live order board for the counter and kitchen", "Sales, order count and best sellers", "Menu and prices, edited one by one or in bulk with photos", "Printable QR codes for the counter and each table"])}
   </div>
-  <div class="rule mt"><h3>Why direct</h3><p class="soft">Orders placed here are BuCo.'s own: the guest, the order history and the menu stay with BuCo., alongside whatever BuCo. already does on other platforms. We make no claim about sales; the pilot on page 8 is how we would measure it together.</p></div>`,
+  <div class="rule mt"><h3>Why direct</h3><p class="soft">Orders placed here are BuCo.'s own: the guest, the order history and the menu stay with BuCo., alongside whatever BuCo. already does on other platforms. We make no claim about sales; the pilot on page 9 is how we would measure it together.</p></div>`,
   "Screens in this pack are from the demo at buco.marvice.tech, on sample data.")}
 ${page("Parts 1 and 2 · The guest, online", "From the website to a tracked order", `
   <div class="shots c4">
@@ -149,6 +153,10 @@ ${page("Part 4 · Menu and QR codes", "Change the menu without calling us", `
     <div><img class="wide" src="${img("27-dashboard-qr.png")}"><h3 class="mt">QR menu</h3><p class="soft">A code for the counter and one for each table, ready to print. A scan opens the menu with that table already chosen.</p></div>
   </div>`,
   "Screens from the demo dashboard at buco.marvice.tech/demo/buco/manage.")}
+${page("Pick-list", "Choose your modules", `
+  <p class="lede" style="margin-bottom:4mm">Tick what matters to BuCo. and send this page back, or use the live list at buco.marvice.tech/demo/buco/modules. No prices or dates are quoted: both are agreed after a meeting.</p>
+  ${picks}`,
+  "Proposed modules depend on access to BuCo.'s own accounts and platforms, confirmed at scoping.")}
 ${page("Next step, if this is useful", "From demo to a one-outlet pilot", `
   <table>
     <tr><th>Area</th><th>In the demo today</th><th>In a live pilot</th></tr>
