@@ -22,7 +22,7 @@ Run locally: `PORT=4175 ADMIN_PASSWORD=dev npm start`, then open http://localhos
 | `DATA_DIR` | yes in Docker | Where `offer.db` lives. `/data` in Docker: mount a persistent volume there. |
 | `OFFER_ENDS_AT` | no | Default `2027-01-05T23:59:59+05:30`. Bookings close after this; balance payments still work. |
 | `NOTIFY_WEBHOOK_URL` | no | Each paid booking and balance is POSTed here as JSON (for an n8n flow to WhatsApp, email or a sheet). |
-| `META_PIXEL_ID`, `GA4_ID` | no | Switch on the Meta Pixel and GA4 tags. Events: `InitiateCheckout`/`begin_checkout`, `Purchase`/`purchase`. |
+| `META_PIXEL_ID`, `GA4_ID`, `GTM_ID` | no | Switch on the Meta Pixel, GA4 and a Google Tag Manager container (`GTM-XXXXXXX`). Do not add the Meta Pixel inside GTM as well, or events count twice. Events: `InitiateCheckout`/`begin_checkout`, `Purchase`/`purchase`. |
 
 In the Razorpay dashboard keep payment capture on Automatic.
 
