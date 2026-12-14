@@ -44,7 +44,9 @@ function ago(iso) {
 function render() {
   const { batch, booked, recent } = offer;
   showGateways(offer.gateways);
-  $$('[data-booked]').forEach(e => e.textContent = booked);
+  const early = booked < 5;                             // a tiny count reads as "nobody wants this", so lead with open slots until there is a real number worth showing
+  $$('[data-booked]').forEach(e => e.textContent = early ? batch.left : booked);
+  $('#wall-h').textContent = early ? `slots open in Batch ${batch.number}` : 'businesses have booked so far';
   $$('[data-batch-no]').forEach(e => e.textContent = batch.number);
   $$('[data-batch-left]').forEach(e => e.textContent = batch.left);
   $$('[data-meter]').forEach(m => {
