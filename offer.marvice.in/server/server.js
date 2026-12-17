@@ -317,9 +317,12 @@ async function route(req, res) {
   }
 
   if (p === '/api/razorpay/webhook' && req.method === 'POST') {
-    if (!WEBHOOK_SECRET) return json(res, 503, { ok: false });
-    const raw = await readRaw(req, 256 * 1024);
-    if (!webhookSignatureOk(raw, str(req.headers['x-razorpay-signature']), WEBHOOK_SECRET)) return json(res, 400, { ok: false });
+    if (!WEBHOOK_SECRET) { console.error('razorpay webhook refused: RAZORPAY_WEBHOOK_SECRET is not set'); return json(res, 503, { ok: false }); }
+    const raw = await readRaw(req, 256 * 1024), sig = str(req.headers['x-razorpay-signature']);
+    if (!webhookSignatureOk(raw, sig, WEBHOOK_SECRET)) {      // name the cause, never the secret: a mismatch means Razorpay's webhook secret differs from RAZORPAY_WEBHOOK_SECRET
+      console.error(`razorpay webhook refused: ${sig ? 'signature does not match RAZORPAY_WEBHOOK_SECRET' : 'no X-Razorpay-Signature header'} (event id ${str(req.headers['x-razorpay-event-id']) || 'none'})`);
+      return json(res, 400, { ok: false });
+    }
     let evt; try { evt = JSON.parse(raw); } catch { return json(res, 400, { ok: false }); }
     const pay = evt?.payload?.payment?.entity;
     if ((evt.event === 'payment.captured' || evt.event === 'order.paid') && pay?.order_id && pay?.id) settle(str(pay.order_id), str(pay.id), pay.amount);
